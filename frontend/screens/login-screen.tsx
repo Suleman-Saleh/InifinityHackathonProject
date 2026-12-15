@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { apiPost, errorText } from '@/frontend/api'
+import { LogoMark } from '@/frontend/components/logo-mark'
 import { shortDate } from '@/shared/dates'
 
 // Printed in the challenge pack, so showing these is safe.
@@ -49,6 +50,7 @@ export function LoginScreen({ clinicDate }: { clinicDate: string }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-page px-4 py-10 text-ink">
       <div className="w-full max-w-md">
+        <LogoMark className="mb-3 size-14" />
         <h1 className="text-3xl font-bold text-brand">ShifaCare Family Clinic</h1>
         <p className="mt-1 text-ink">Log in to book, move or cancel appointments.</p>
         <p className="mt-1 text-sm text-muted">

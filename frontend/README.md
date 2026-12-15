@@ -13,6 +13,7 @@ Screens and components that run in the browser. All screens are built.
 | `components/confirmation-card.tsx` | Ali | Built |
 | `screens/login-screen.tsx` | Suleman | Built |
 | `screens/reception-screen.tsx` | Suleman | Built |
+| `components/logo-mark.tsx` | Ali | Built |
 | `components/app-header.tsx` | Suleman | Built |
 | `components/my-appointments.tsx` | Suleman | Built |
 | `components/appointments-table.tsx` | Suleman | Built |

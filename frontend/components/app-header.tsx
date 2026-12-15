@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { apiPost, errorText } from '@/frontend/api'
+import { LogoMark } from '@/frontend/components/logo-mark'
 import { shortDate } from '@/shared/dates'
 
 export function AppHeader({ name, clinicDate }: { name: string; clinicDate: string }) {
@@ -24,7 +25,10 @@ export function AppHeader({ name, clinicDate }: { name: string; clinicDate: stri
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <p className="text-lg font-bold text-brand">ShifaCare</p>
+        <p className="flex items-center gap-2 text-lg font-bold text-brand">
+          <LogoMark className="size-7" />
+          ShifaCare
+        </p>
         <p className="rounded-md bg-brand-soft px-2.5 py-1 text-sm font-medium text-brand-dark">
           Clinic date: {shortDate(clinicDate)} {clinicDate.slice(0, 4)}
         </p>
