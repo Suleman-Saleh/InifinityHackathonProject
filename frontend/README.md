@@ -12,6 +12,7 @@ Screens and components that run in the browser. All screens are built.
 | `components/chat-message.tsx` | Ali | Built |
 | `components/confirmation-card.tsx` | Ali | Built |
 | `screens/login-screen.tsx` | Suleman | Built |
+| `screens/signup-screen.tsx` | Ali | Built |
 | `screens/reception-screen.tsx` | Suleman | Built |
 | `components/logo-mark.tsx` | Ali | Built |
 | `components/app-header.tsx` | Suleman | Built |
@@ -40,6 +41,7 @@ Screens and components that run in the browser. All screens are built.
 | Request | Returns |
 |---|---|
 | `POST /api/auth/login` with `{ email, password }` | `{ home }`, the page to open |
+| `POST /api/auth/signup` with `{ name, email, password }` | `{ home }`, already logged in |
 | `POST /api/auth/logout` | `{ ok }` |
 | `GET /api/appointments` | `{ patientId, appointments, waiting }` for the logged-in patient |
 | `GET /api/chat` | `{ messages }` |
