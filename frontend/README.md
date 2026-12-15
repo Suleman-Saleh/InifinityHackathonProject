@@ -26,6 +26,7 @@ Screens and components that run in the browser. All screens are built.
 | `components/week-calendar.tsx` | Suleman | Built |
 | `components/waiting-list.tsx` | Ali | Built |
 | `components/connect-whatsapp.tsx` | Ali | Built |
+| `components/demo-phone.tsx` | Ali | Built |
 | `components/reminders-button.tsx` | Ali | Built |
 | `components/appointment-dialog.tsx` | Ali | Built |
 | `components/closures.tsx` | Ali | Built |
@@ -61,7 +62,8 @@ Screens and components that run in the browser. All screens are built.
 | `DELETE /api/reception/closures?id=...` | `{ ok }` |
 | `POST /api/reception/reminders` | `{ sent, failed, notConnected }` |
 | `DELETE /api/waitlist?id=...` | `{ ok }` |
-| `GET` or `DELETE /api/whatsapp/link` | `{ phone }`, or null if not connected |
+| `GET` or `DELETE /api/whatsapp/link` | `{ phone }`, or null if not connected. `GET` also returns `demo` |
+| `GET` or `POST /api/whatsapp/demo` | `{ messages }` on the demo phone. `POST` sends `{ text }` |
 | `POST /api/whatsapp/link` | `{ message, url, number, joinMessage }`, the code to send |
 
 Errors return `{ error }` with a message that can be shown to the user. Chat types are in `shared/chat.ts`, and appointment types in `shared/types.ts`.

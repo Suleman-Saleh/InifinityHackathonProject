@@ -7,7 +7,8 @@ import { getDb } from '@/backend/database/db'
 import type { ChatAction, ChatOption } from '@/shared/chat'
 import { withNumbers } from './notify'
 import { findPatient, linkPhone, readLinkCode } from './links'
-import { appUrl, sendWhatsApp } from './twilio'
+import { sendToPhone } from './demo-phone'
+import { website } from './twilio'
 
 // WhatsApp uses the same assistant as the website. Only the buttons differ:
 // choices become a numbered list, and Confirm becomes "reply YES".
@@ -27,7 +28,7 @@ export async function handleWhatsApp(message: Incoming): Promise<void> {
       console.error('WhatsApp chat error:', error)
       reply = 'Something went wrong. Please ask "What are my appointments?" before trying again.'
     }
-    await sendWhatsApp(message.phone, reply)
+    await sendToPhone(message.phone, reply)
   } catch (error) {
     console.error('WhatsApp reply not sent:', error)
   }
@@ -45,14 +46,14 @@ async function answer(phone: string, text: string): Promise<string> {
     const name = await linkPhone(phone, code)
     return name
       ? `Connected. Hello ${name}, you can now book, move or cancel appointments here. What do you need?`
-      : `This code is wrong or has expired. Get a new one at ${appUrl()}`
+      : `This code is wrong or has expired. Get a new one at ${website()}`
   }
 
   const userId = await findPatient(phone)
   if (!userId) {
     // Safety advice must never wait for a login.
     if (isEmergency(text)) return repliesFor(detectLanguage(text)).emergency
-    return `Welcome to ShifaCare Family Clinic. To use WhatsApp, log in at ${appUrl()} and press "Connect WhatsApp".`
+    return `Welcome to ShifaCare Family Clinic. To use WhatsApp, log in at ${website()} and press "Connect WhatsApp".`
   }
   if (!text) return 'Sorry, I can only read text messages. Please type your request.'
   if (text.length > MAX_LENGTH) return `Please send a shorter message, up to ${MAX_LENGTH} characters.`

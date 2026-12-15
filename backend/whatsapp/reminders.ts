@@ -5,7 +5,7 @@ import { loadRequest, saveMessage, saveRequest } from '@/backend/chat/store'
 import { getDb } from '@/backend/database/db'
 import { addDays } from '@/shared/dates'
 import type { DoctorId, ReminderResult } from '@/shared/types'
-import { sendWhatsApp } from './twilio'
+import { reachable, sendToPhone } from './demo-phone'
 
 type Due = { id: string; userId: string; name: string; doctorId: DoctorId; doctorName: string; start: string; phone: string | null }
 
@@ -18,7 +18,7 @@ export async function sendReminders(): Promise<ReminderResult> {
      FROM appointments a
      JOIN users u ON u.id = a.patient_id
      JOIN doctors d ON d.id = a.doctor_id
-     LEFT JOIN whatsapp_links l ON l.user_id = u.id
+     LEFT JOIN whatsapp_links l ON l.user_id = u.id AND ${reachable('l.phone')}
      WHERE a.status = 'BOOKED' AND a.start_at > $1::timestamp AND a.start_at < $2::timestamp
        AND NOT EXISTS (SELECT 1 FROM reminders r WHERE r.appointment_id = a.id AND r.start_at = a.start_at)
      ORDER BY a.start_at`,
@@ -40,7 +40,7 @@ export async function sendReminders(): Promise<ReminderResult> {
     if (claim.rows.length === 0) continue
     const text = `Reminder from ShifaCare: ${due.name}, you have an appointment with ${due.doctorName} on ${when(due.start)}. Can't come? Reply here to move or cancel it.`
     try {
-      await sendWhatsApp(due.phone, text)
+      await sendToPhone(due.phone, text)
       result.sent++
     } catch (error) {
       console.error('Reminder not sent:', error)

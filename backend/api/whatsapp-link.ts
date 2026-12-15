@@ -1,16 +1,15 @@
 import { withRole } from '@/backend/auth/session'
+import { isDemoPhoneOn } from '@/backend/whatsapp/demo-phone'
 import { createLinkCode, linkedPhone, unlinkPhone } from '@/backend/whatsapp/links'
-import { clinicNumber, isWhatsAppOn } from '@/backend/whatsapp/twilio'
-
-const off = () => Response.json({ error: 'WhatsApp is not set up.' }, { status: 404 })
+import { clinicNumber } from '@/backend/whatsapp/twilio'
 
 export const GET = withRole('patient', async (user) =>
-  isWhatsAppOn() ? Response.json({ phone: await linkedPhone(user.id) }) : off())
+  Response.json({ phone: await linkedPhone(user.id), demo: isDemoPhoneOn() }))
 
 /** Gives the patient a code and a link that opens WhatsApp with it typed in. */
 export const POST = withRole('patient', async (user) => {
-  if (!isWhatsAppOn()) return off()
   const message = `LINK ${await createLinkCode(user.id)}`
+  if (isDemoPhoneOn()) return Response.json({ message, url: null, number: null, joinMessage: null })
   const chat = `https://wa.me/${clinicNumber().replace(/\D/g, '')}`
   return Response.json({
     message,

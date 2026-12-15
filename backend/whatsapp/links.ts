@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { getDb } from '@/backend/database/db'
+import { isDemoPhone, reachable } from './demo-phone'
 
 // Connects a WhatsApp number to a patient. The patient must be logged in to
 // get a code, and must send it from the phone, so both are proven.
@@ -50,7 +51,8 @@ export async function findPatient(phone: string): Promise<string | null> {
 /** Only the last digits, because demo accounts are shared. */
 export async function linkedPhone(userId: string): Promise<string | null> {
   const db = await getDb()
-  const { rows } = await db.query<{ phone: string }>('SELECT phone FROM whatsapp_links WHERE user_id = $1', [userId])
+  const { rows } = await db.query<{ phone: string }>(`SELECT phone FROM whatsapp_links WHERE user_id = $1 AND ${reachable('phone')}`, [userId])
+  if (rows[0] && isDemoPhone(rows[0].phone)) return 'the demo phone'
   return rows[0] ? `•••• ${rows[0].phone.slice(-3)}` : null
 }
 

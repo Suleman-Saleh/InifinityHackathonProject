@@ -25,11 +25,10 @@ type Props = {
   name: string
   clinicDate: string
   doctors: { id: string; name: string }[]
-  whatsApp: boolean
 }
 type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; board: DoctorDay[]; waiting: WaitingPatient[]; closures: Closure[] }
 
-export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) {
+export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
   const [doctor, setDoctor] = useState('')
   const [date, setDate] = useState('')
   const [view, setView] = useState<'list' | 'week'>('list')
@@ -99,7 +98,7 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
             >
               New appointment
             </button>
-            {whatsApp && <RemindersButton />}
+            <RemindersButton />
             <ResetButton onReset={load} />
           </div>
         </div>

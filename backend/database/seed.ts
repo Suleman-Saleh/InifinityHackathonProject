@@ -38,6 +38,8 @@ async function restoreAppointments(q: Queryable) {
     DELETE FROM appointments;
     DELETE FROM closures;
     DELETE FROM walk_ins;
+    DELETE FROM demo_phone_messages;
+    DELETE FROM whatsapp_links WHERE phone LIKE 'demo:%';
     DELETE FROM users WHERE id LIKE 'walkin-%';
   `)
   for (const a of SEED_APPOINTMENTS) {

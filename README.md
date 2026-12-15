@@ -140,6 +140,10 @@ With the local database, stop `npm run dev` before running `npm run db:check`, b
 
 Patients can book, move and cancel on WhatsApp, and reception can send reminders. Messages use the same assistant and booking rules as the website.
 
+**Without a Twilio account**, the website shows a demo phone instead, marked "not real WhatsApp". Log in as a patient, press **Connect WhatsApp**, then **Open demo phone**, and send the code. Linking, booking and reminders then work as they would on a real phone.
+
+**To use real WhatsApp:**
+
 1. Create a [Twilio](https://console.twilio.com) account and open **Messaging > Try it out > Send a WhatsApp message**.
 2. Under **Sandbox settings**, set **When a message comes in** to `https://YOUR-APP/api/whatsapp` with method `POST`.
 3. Fill in `APP_URL` and the `TWILIO_...` values from `.env.example`, then redeploy.
@@ -163,7 +167,7 @@ Twilio's free number is for testing. Real patients need an approved WhatsApp Bus
 - **Walk-in patients cannot log in:** reception manages their appointments.
 - **Login protection:** failed login attempts are counted per server, so this is a basic limit.
 - **Waiting list:** a patient waits for one exact time, not for any time that day. When it becomes free, it is held only once a patient presses **Take this time**.
-- **WhatsApp is optional:** it is hidden until a Twilio account is set up.
+- **Real WhatsApp needs Twilio:** until an account is set up, a demo phone on the website stands in for it.
 - **Reminders are sent by reception:** a button sends them for today and tomorrow. There is no automatic schedule, because the demo date is fixed.
 
 ## Project documents

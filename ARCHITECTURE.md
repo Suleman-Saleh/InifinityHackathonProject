@@ -93,7 +93,7 @@ The frontend reaches the backend only through `/api/...` requests, so secrets an
 
 ### Added after the main features
 - Waiting list for booked times (section 8)
-- Booking and reminders on WhatsApp, hidden until a Twilio account is set up (section 8)
+- Booking and reminders on WhatsApp, with a demo phone until a Twilio account is set up (section 8)
 - Patient signup. The demo logins are unchanged and need no extra step
 - Reception booking for walk-in patients, moving and cancelling, doctor leave and clinic holidays (section 6)
 
@@ -232,6 +232,7 @@ Tables added later. The full definitions are in `backend/database/schema.ts`.
 | `waitlist` | Who is waiting for which doctor and time, and which appointment to move, if any |
 | `whatsapp_links` | Which phone number belongs to which patient |
 | `whatsapp_codes` | One-time codes for connecting a phone, valid for 10 minutes |
+| `demo_phone_messages` | Messages on the demo phone, used without Twilio |
 | `whatsapp_received` | Handled WhatsApp message IDs, so a repeated delivery is ignored |
 | `reminders` | Reminders already sent, one per appointment time |
 | `walk_ins` | Patients added by reception, with an optional phone number. They cannot log in |
@@ -250,7 +251,7 @@ Reset runs in one transaction: delete chats, proposals, waiting list, change his
 | Usama Tariq | Dr. Kashif Mir | Wed 16 Dec 2026, 16:00 |
 | Rabia Anwar (for her child) | Dr. Amna Farooq | Thu 17 Dec 2026, 11:00 |
 
-Hira has none. Users stay logged in after a reset, and WhatsApp numbers stay connected.
+Hira has none. Users stay logged in after a reset, and real WhatsApp numbers stay connected. Demo phones are disconnected.
 
 ## 6. Backend
 
@@ -276,6 +277,7 @@ Hira has none. Users stay logged in after a reset, and WhatsApp numbers stay con
 | `POST /api/reception/reminders` | Reception | Send WhatsApp reminders for today and tomorrow | Added |
 | `DELETE /api/waitlist?id=` | Patient | Leave a waiting list | Added |
 | `GET`, `POST`, `DELETE /api/whatsapp/link` | Patient | Show, connect or disconnect a phone | Added |
+| `GET`, `POST /api/whatsapp/demo` | Patient | Read or write on the demo phone. Only without Twilio | Added |
 | `POST /api/whatsapp` | Twilio | Incoming WhatsApp messages, checked by signature | Added |
 | `GET /api/doctor/appointments` | Doctor | Own schedule (not built) | [O] |
 
@@ -430,6 +432,7 @@ The time is held only while a patient has the confirmation card open, for up to 
 - Messages go through the same chat code, so every booking rule applies. Choices become a numbered list, and Confirm becomes "reply YES".
 - To connect, a logged-in patient gets a one-time code and sends it from the phone. A phone number alone gives no access.
 - Twilio waits only 15 seconds, so the webhook accepts the message at once and sends the answer separately.
+- Without Twilio settings, a demo phone on the patient page replaces only the delivery. The codes, chat code and booking rules are the same. It turns off when Twilio is set up, and a demo reset clears it.
 
 ### Expected replies for other cases
 
@@ -604,7 +607,7 @@ app/                             addresses only, no logic
 | `SESSION_SECRET` | Long random text | Secret |
 | `GROQ_API_KEYS` | `key1,key2` from console.groq.com | Secret. If one key runs out, the next is used |
 | `GROQ_MODELS` | `openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b` | Tried in this order |
-| `APP_URL`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`, `TWILIO_SANDBOX_JOIN` | See `.env.example` | Optional. The token is secret. WhatsApp is hidden without them |
+| `APP_URL`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`, `TWILIO_SANDBOX_JOIN` | See `.env.example` | Optional. The token is secret. The demo phone is used without them |
 
 None of these may start with `NEXT_PUBLIC_`, because that would expose them in the browser.
 

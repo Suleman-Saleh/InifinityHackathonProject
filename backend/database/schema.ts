@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS change_log (
 
 -- Which patient uses which WhatsApp number. One number per patient.
 CREATE TABLE IF NOT EXISTS whatsapp_links (
-  phone      text PRIMARY KEY,          -- "+923001234567"
+  phone      text PRIMARY KEY,          -- "+923001234567", or "demo:bilal"
   user_id    text NOT NULL UNIQUE REFERENCES users(id),
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -106,6 +106,15 @@ CREATE TABLE IF NOT EXISTS whatsapp_codes (
 -- Twilio can deliver the same message twice. Each id is handled once.
 CREATE TABLE IF NOT EXISTS whatsapp_received (
   id         text PRIMARY KEY,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Messages on the demo phone, which stands in for WhatsApp without Twilio.
+CREATE TABLE IF NOT EXISTS demo_phone_messages (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  phone      text NOT NULL,             -- "demo:bilal"
+  mine       boolean NOT NULL,          -- true if the patient wrote it
+  content    text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 

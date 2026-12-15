@@ -4,13 +4,16 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 const REQUIRED = ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_WHATSAPP_NUMBER', 'APP_URL'] as const
 
-/** WhatsApp stays hidden until every setting is filled in. */
+/** Until every setting is filled in, the website offers a demo phone instead. */
 export const isWhatsAppOn = () => REQUIRED.every((name) => process.env[name])
 
 const env = (name: (typeof REQUIRED)[number]) => process.env[name]!
 
 export const clinicNumber = () => env('TWILIO_WHATSAPP_NUMBER')
 export const appUrl = () => env('APP_URL').replace(/\/$/, '')
+
+/** Where to log in, as written in messages. The demo phone works without APP_URL. */
+export const website = () => (process.env.APP_URL ? appUrl() : 'our website')
 
 /** The exact address entered in Twilio. Twilio includes it in the signature. */
 const webhookUrl = () => `${appUrl()}/api/whatsapp`
