@@ -175,7 +175,7 @@ export function ChatPanel({ onAppointmentsChanged }: { onAppointmentsChanged: ()
           </p>
         )}
       </div>
-      <form onSubmit={submit} className="flex gap-2 border-t border-line p-3">
+      <form onSubmit={submit} className="flex flex-wrap justify-end gap-2 border-t border-line p-3">
         <label htmlFor="chat-input" className="sr-only">
           Your message
         </label>
@@ -188,7 +188,7 @@ export function ChatPanel({ onAppointmentsChanged }: { onAppointmentsChanged: ()
           maxLength={500}
           autoComplete="off"
           placeholder="Type your message"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line px-3.5 text-base placeholder:text-muted"
+          className="min-h-11 min-w-0 flex-1 basis-full rounded-lg border border-line px-3.5 text-base sm:basis-0 placeholder:text-muted"
         />
         <VoiceButton
           disabled={busy}
