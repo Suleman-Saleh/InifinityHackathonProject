@@ -139,6 +139,4 @@ With the local database, stop `npm run dev` before running `npm run db:check`, b
 
 - [REQUIREMENTS.md](REQUIREMENTS.md): what we set out to build
 - [ARCHITECTURE.md](ARCHITECTURE.md): design decisions and database
-- [WORK_SPLIT.md](WORK_SPLIT.md): who did what
-- [IMPROVEMENTS.md](IMPROVEMENTS.md): final improvements before judging
 - [frontend/README.md](frontend/README.md): screens and the API they use
