@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { apiPost, errorText } from '@/frontend/api'
 import { LogoMark } from '@/frontend/components/logo-mark'
@@ -80,6 +81,9 @@ export function LoginScreen({ clinicDate }: { clinicDate: string }) {
             {busy ? 'Logging in...' : 'Log in'}
           </button>
         </form>
+        <p className="mt-4 text-sm text-muted">
+          New patient? <Link href="/signup" className="font-semibold text-brand underline">Create an account</Link>
+        </p>
 
         <h2 className="mt-6 text-sm font-semibold text-ink">Or use a demo account</h2>
         <div className="mt-2 flex flex-wrap gap-2">
