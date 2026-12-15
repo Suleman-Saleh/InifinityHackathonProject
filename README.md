@@ -33,6 +33,8 @@ The app treats now as **Tuesday 15 December 2026, 09:00** in Karachi.
 3. As reception, see the new time and the change history.
 4. As Hira, type: *Book Dr. Nadia on Friday at 11*. The slot is refused and free times are offered.
 
+To see the waiting list, reset the data and use two browsers. As Hira, ask for *Dr. Nadia on Thursday at 11* and press **Join the waiting list**. As Bilal, type *cancel my appointment* and confirm. Hira is offered the time within about five seconds.
+
 Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist on Tuesday at 4* as Hira.
 
 ## Features
@@ -113,6 +115,7 @@ Tables and demo data are created automatically on first use.
 | `SESSION_SECRET` | Signs login sessions. At least 32 characters. Create one with `openssl rand -hex 32` |
 | `GROQ_API_KEYS` | One or more Groq keys, separated by commas. Without one, the basic local parser is used |
 | `GROQ_MODELS` | Groq models in the order to try them |
+| `APP_URL`, `TWILIO_...` | Optional. See [WhatsApp](#whatsapp-optional) |
 
 Real values belong in `.env.local` or the hosting settings, never in this repository.
 

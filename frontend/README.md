@@ -21,10 +21,13 @@ Screens and components that run in the browser. All screens are built.
 | `components/status-badge.tsx` | Suleman | Built |
 | `components/change-history.tsx` | Suleman | Built |
 | `components/day-board.tsx` | Suleman | Built |
+| `components/waiting-list.tsx` | Ali | Built |
+| `components/connect-whatsapp.tsx` | Ali | Built |
+| `components/reminders-button.tsx` | Ali | Built |
 
 ## Rules
 
-- Use `apiGet` and `apiPost` from `api.ts` for requests. They handle expired logins and error messages.
+- Use `apiGet`, `apiPost` and `apiDelete` from `api.ts` for requests. They handle expired logins and error messages.
 - Use the shared colours from `app/globals.css`, such as `bg-brand`, `text-muted` and `border-line`.
 - Import only from `frontend/` and `shared/`, never from `backend/`.
 - Pages in `app/` check the login with `getCurrentUser()` and pass the user and clinic date to the screen.
@@ -36,12 +39,17 @@ Screens and components that run in the browser. All screens are built.
 |---|---|
 | `POST /api/auth/login` with `{ email, password }` | `{ home }`, the page to open |
 | `POST /api/auth/logout` | `{ ok }` |
-| `GET /api/appointments` | `{ appointments }` for the logged-in patient |
+| `GET /api/appointments` | `{ patientId, appointments, waiting }` for the logged-in patient |
 | `GET /api/chat` | `{ messages }` |
 | `POST /api/chat` with a `ChatAction` | A stream with one `ChatEvent` per line |
 | `GET /api/reception/appointments?doctor=nadia&date=2026-12-17` | `{ appointments }`; both filters are optional |
 | `GET /api/reception/history` | `{ history }` |
 | `GET /api/reception/day?date=2026-12-17` | `{ date, board }` |
 | `POST /api/reception/reset` | `{ ok }` |
+| `GET /api/reception/waitlist` | `{ waiting }` |
+| `POST /api/reception/reminders` | `{ sent, failed, notConnected }` |
+| `DELETE /api/waitlist?id=...` | `{ ok }` |
+| `GET` or `DELETE /api/whatsapp/link` | `{ phone }`, or null if not connected |
+| `POST /api/whatsapp/link` | `{ message, url, number, joinMessage }`, the code to send |
 
 Errors return `{ error }` with a message that can be shown to the user. Chat types are in `shared/chat.ts`, and appointment types in `shared/types.ts`.
