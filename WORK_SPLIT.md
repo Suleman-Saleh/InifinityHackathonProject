@@ -14,8 +14,8 @@ Last checked: 15 December 2026. `[x]` means built and tested. "Started" means th
 | Setup | 6 of 6 | 0 | 0 |
 | Ali, required | 11 of 11 | 0 | 0 |
 | Ali, recommended | 6 of 6 | 0 | 0 |
-| Suleman, required | 7 of 12 | 3 | 2 |
-| Suleman, recommended | 3 of 6 | 2 | 1 |
+| Suleman, required | 11 of 12 | 0 | 1 |
+| Suleman, recommended | 6 of 6 | 0 | 0 |
 
 **The whole backend is finished, including Suleman's booking rules, login and reception API.** Suleman, please read it instead of building it again, because judges may ask you about it. Start with `backend/booking/engine.ts`.
 
@@ -23,14 +23,10 @@ Last checked: 15 December 2026. `[x]` means built and tested. "Started" means th
 
 | Ali | Suleman |
 | --- | --- |
-| Test all judge scenarios on the live link | Login screen |
-| Demo video | Header with logout, used on every screen |
-| | My appointments panel (its place is marked in `patient-screen.tsx`) |
-|  | Reception table, filters and reset button |
-|  | Change history and day board |
-|  | Hosted database and Vercel deployment |
+| Test all judge scenarios on the live link | Hosted database and Vercel deployment |
+| Demo video | README links, Drive folder and `SUBMISSION` file |
 
-The files to build and the API they use are listed in frontend/README.md.
+The screens and the API they use are listed in frontend/README.md.
 
 ### Project folders
 
@@ -170,27 +166,27 @@ These functions are built and tested. Tell each other before changing one, becau
 
 - [x] Proposal, confirm and decline functions
 
-- [ ] Login screen
+- [x] Login screen
 
-- [ ] My appointments panel, as a component that Ali places on the patient page (**started:** API works, no panel)
+- [x] My appointments panel, as a component that Ali places on the patient page
 
-- [ ] Reception table with doctor and date filters (**started:** API and filters work, no table)
+- [x] Reception table with doctor and date filters
 
-- [ ] Reset demo data button and API (**started:** API works, no button)
+- [x] Reset demo data button and API
 
 - [ ] First deployment on Vercel
 
 ### Recommended, in order
 
-- [ ] Change history (**+5**) (**started:** saved and available from the API, not shown)
+- [x] Change history (**+5**)
 
 - [x] Block two appointments at the same time for one patient
 
 - [x] Automated tests for booking rules
 
-- [ ] Automatic refresh on the reception screen
+- [x] Automatic refresh on the reception screen
 
-- [ ] Day board with free and booked slots (**started:** API works, not shown)
+- [x] Day board with free and booked slots
 
 - [x] Limit on repeated failed logins
 

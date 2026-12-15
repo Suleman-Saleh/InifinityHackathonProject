@@ -4,6 +4,10 @@ import type { ChatAction, ChatEvent, ChatMessage } from '@/shared/chat'
 /** An error whose message can be shown to the user. */
 export class ApiError extends Error {}
 
+/** The message to show for any caught error. */
+export const errorText = (error: unknown) =>
+  error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
+
 const OFFLINE = 'Could not reach the clinic. Check your internet connection and try again.'
 
 async function request(path: string, init?: RequestInit): Promise<Response> {

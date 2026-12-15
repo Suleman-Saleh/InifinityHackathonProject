@@ -4,7 +4,7 @@ Patients book, move and cancel clinic appointments by chatting in plain language
 
 **Team:** Muhammad Ali, Muhammad Suleman
 
-**Status:** the backend is finished and tested. The patient chat is built at `/patient`. The login and reception screens are next.
+**Status:** the backend and all screens are built and tested locally. The live link is next.
 
 ## Run it
 
