@@ -26,6 +26,8 @@ Screens and components that run in the browser. All screens are built.
 | `components/waiting-list.tsx` | Ali | Built |
 | `components/connect-whatsapp.tsx` | Ali | Built |
 | `components/reminders-button.tsx` | Ali | Built |
+| `components/appointment-dialog.tsx` | Ali | Built |
+| `components/closures.tsx` | Ali | Built |
 
 ## Rules
 
@@ -49,6 +51,12 @@ Screens and components that run in the browser. All screens are built.
 | `GET /api/reception/day?date=2026-12-17` | `{ date, board }` |
 | `POST /api/reception/reset` | `{ ok }` |
 | `GET /api/reception/waitlist` | `{ waiting }` |
+| `POST /api/reception/changes` with `action`: `book`, `book_walk_in`, `move` or `cancel` | `{ ok }` |
+| `GET /api/reception/patients` | `{ patients }` |
+| `GET /api/reception/slots?doctor=nadia&date=2026-12-17` | `{ slots }`; also accepts `patient` and `appointment` |
+| `GET /api/reception/closures` | `{ closures }` |
+| `POST /api/reception/closures` with `{ doctorId, from, to, reason }` | `{ ok }`; `doctorId` is null for the whole clinic |
+| `DELETE /api/reception/closures?id=...` | `{ ok }` |
 | `POST /api/reception/reminders` | `{ sent, failed, notConnected }` |
 | `DELETE /api/waitlist?id=...` | `{ ok }` |
 | `GET` or `DELETE /api/whatsapp/link` | `{ phone }`, or null if not connected |

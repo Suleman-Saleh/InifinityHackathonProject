@@ -8,7 +8,7 @@ import { resetDemoData } from '@/backend/database/seed'
 import { listWaiting } from '@/backend/reception/queries'
 import { createLinkCode, linkPhone } from '@/backend/whatsapp/links'
 import type { ChatAction, ChatMessage } from '@/shared/chat'
-import { useTestDatabase } from './helpers'
+import { endHolds, useTestDatabase } from './helpers'
 
 // Bilal has Dr. Nadia on Thursday 17 December at 11:00. Others want that time.
 const TIME = '2026-12-17T11:00'
@@ -110,7 +110,14 @@ describe('when the time becomes free', () => {
     await join('hira')
     await join('usama')
     await cancelBilal()
-    const [hira, usama] = [await send('hira', 'yes'), await send('usama', 'yes')]
+    const hira = await send('hira', 'yes')
+    // While Hira decides, Usama is told to check again soon.
+    const busy = await send('usama', 'yes')
+    expect(busy.card).toBeNull()
+    expect(busy.content).toContain('Another patient is confirming')
+    await endHolds(db)
+    const usama = await act('usama', busy.options!.find((o) => o.label.includes('again'))!.action)
+    await endHolds(db)
     const [first, second] = await Promise.all([
       act('hira', { type: 'confirm', proposalId: hira.card!.proposalId }),
       act('usama', { type: 'confirm', proposalId: usama.card!.proposalId }),

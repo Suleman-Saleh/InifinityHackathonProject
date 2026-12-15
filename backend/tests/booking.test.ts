@@ -7,7 +7,7 @@ import { addDays, longDate, shortDate } from '@/shared/dates'
 import { getDayBoard, listAppointments, listHistory } from '@/backend/reception/queries'
 import { resetDemoData } from '@/backend/database/seed'
 import type { DoctorId } from '@/shared/types'
-import { useTestDatabase } from './helpers'
+import { endHolds, useTestDatabase } from './helpers'
 
 let db: Database
 beforeAll(async () => { db = await useTestDatabase() })
@@ -99,7 +99,11 @@ describe('changing appointments', () => {
   })
 
   it('lets only one of two patients confirm the same slot at once', async () => {
-    const [a, b] = [await book('hira', FRIDAY_11), await book('usama', FRIDAY_11)]
+    // Both holds have ended, so both patients still have a card open.
+    const a = await book('hira', FRIDAY_11)
+    await endHolds(db)
+    const b = await book('usama', FRIDAY_11)
+    await endHolds(db)
     const results = await Promise.all([confirmProposal('hira', a.id), confirmProposal('usama', b.id)])
     expect(results.filter((r) => r.ok)).toHaveLength(1)
     expect(results.find((r) => !r.ok)).toMatchObject({ problem: 'SLOT_TAKEN' })
@@ -140,6 +144,48 @@ describe('changing appointments', () => {
     expect(own).toMatchObject({ ok: false, problem: 'SLOT_TAKEN' })
     await confirmProposal('hira', (await book('hira', '2026-12-17T12:00')).id)
     expect(await proposeChange('hira', { action: 'BOOK', doctorId: 'amna', start: '2026-12-17T12:00' })).toMatchObject({ ok: false, problem: 'PATIENT_BUSY' })
+  })
+})
+
+describe('holding a time while a patient confirms', () => {
+  const ask = (patient: string) => proposeChange(patient, { action: 'BOOK', doctorId: 'nadia', start: FRIDAY_11 })
+
+  it('hides it from other patients, but not from the one confirming', async () => {
+    await book('hira', FRIDAY_11)
+    expect(starts(await getAvailableSlots('nadia', '2026-12-18', { patientId: 'usama' }))).not.toContain(FRIDAY_11)
+    expect(starts(await getAvailableSlots('nadia', '2026-12-18', { patientId: 'hira' }))).toContain(FRIDAY_11)
+    const result = await ask('usama')
+    expect(result).toMatchObject({ ok: false, problem: 'SLOT_HELD' })
+    if (!result.ok) expect(starts(result.alternatives)).not.toContain(FRIDAY_11)
+    expect((await ask('hira')).ok).toBe(true)
+  })
+  it('gives it to only one of two patients asking at the same moment', async () => {
+    const results = await Promise.all([ask('hira'), ask('usama')])
+    expect(results.filter((r) => r.ok)).toHaveLength(1)
+    expect(results.find((r) => !r.ok)).toMatchObject({ problem: 'SLOT_HELD' })
+  })
+  it('ends when the patient says no, picks another time, or waits too long', async () => {
+    await declineProposal('hira', (await book('hira', FRIDAY_11)).id)
+    expect((await ask('usama')).ok).toBe(true)
+    await book('usama', '2026-12-18T12:00')
+    expect((await ask('hira')).ok).toBe(true)
+    await endHolds(db)
+    expect((await ask('usama')).ok).toBe(true)
+  })
+  it('lets a late Confirm through only if nobody else is confirming', async () => {
+    const late = await book('hira', FRIDAY_11)
+    await endHolds(db)
+    const next = await book('usama', FRIDAY_11)
+    expect(await confirmProposal('hira', late.id)).toMatchObject({ ok: false, problem: 'SLOT_HELD' })
+    expect((await confirmProposal('usama', next.id)).ok).toBe(true)
+
+    const alone = await book('hira', '2026-12-18T12:00')
+    await endHolds(db)
+    expect((await confirmProposal('hira', alone.id)).ok).toBe(true)
+  })
+  it('does not hold anything for a cancellation', async () => {
+    await propose('bilal', { action: 'CANCEL', appointmentId: (await first('bilal')).id })
+    expect((await getAvailableSlots('nadia', '2026-12-18'))).toHaveLength(6)
   })
 })
 

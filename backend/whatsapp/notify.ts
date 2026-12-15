@@ -5,10 +5,10 @@ import { isWhatsAppOn, sendWhatsApp } from './twilio'
 
 /** WhatsApp has no buttons here, so choices become a numbered list. */
 export const withNumbers = (text: string, options: ChatOption[]) =>
-  `${text}\n\nReply with a number:\n${options.map((o, i) => `${i + 1}. ${o.label}`).join('\n')}`
+  options.length === 0 ? text : `${text}\n\nReply with a number:\n${options.map((o, i) => `${i + 1}. ${o.label}`).join('\n')}`
 
 /** Puts a message in the patient's chat, and on WhatsApp if it is connected. */
-export async function notifyPatient(userId: string, text: string, options: ChatOption[]): Promise<void> {
+export async function notifyPatient(userId: string, text: string, options: ChatOption[] = []): Promise<void> {
   await saveMessage(userId, 'assistant', text, { options })
   if (!isWhatsAppOn()) return
   const db = await getDb()

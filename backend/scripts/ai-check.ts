@@ -1,5 +1,5 @@
 // npm run ai:check - sends real messages to Groq and checks the answers.
-// Uses about 16 of the daily requests, so do not run it just before judging.
+// Uses about 17 of the daily requests, so do not run it just before judging.
 import { askGroq } from '@/backend/ai/groq'
 import { buildPrompt } from '@/backend/ai/prompt'
 import { Understanding, UNDERSTANDING_SCHEMA } from '@/backend/ai/understanding'
@@ -21,6 +21,7 @@ const cases: Case[] = [
   { text: 'my son has a cough, can a doctor see him next Tuesday at 12:30?', want: { intent: 'book', doctor_id: 'amna', target_date: '2026-12-22', target_time: '12:30' } },
   { text: 'Dentist on Tuesday at 4', want: { intent: 'book', doctor_id: 'kashif', target_date: '2026-12-22', target_time: '16:00' } },
   { text: 'budh ko daant ke doctor ka time chahiye 3:30 baje', want: { intent: 'book', doctor_id: 'kashif', target_date: '2026-12-16', target_time: '15:30' } },
+  { text: 'Dr Nadia ke saath jumerat 11 baje book kar dein', want: { intent: 'book', doctor_id: 'nadia', target_date: '2026-12-17', target_time: '11:00' } },
   { text: 'When is Dr Nadia free on Friday?', want: { intent: 'availability', doctor_id: 'nadia', target_date: '2026-12-18' } },
   { text: '11:30 is fine', open: { intent: 'book', doctor_id: 'nadia', target_date: '2026-12-17', target_time: '11:00', same_time: false }, last: 'Sorry, Thursday 17 December 2026 at 11:00 is already booked. These times are free: 10:30, 11:30. Which one would you like?', want: { is_follow_up: true, target_time: '11:30' } },
   { text: 'hmm what about Monday?', mine: BILAL, open: { intent: 'reschedule', doctor_id: 'nadia', target_date: '2026-12-18', target_time: '11:00', same_time: false }, last: '11:00 on Friday 18 December 2026 is free. Move your appointment?', want: { is_follow_up: true, target_date: '2026-12-21' } },

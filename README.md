@@ -55,6 +55,8 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 - Change history, such as "Rescheduled from Thu 17 Dec 11:00 to Fri 18 Dec 11:00 by patient"
 - A day view of free and booked slots
 - The waiting list
+- Book for walk-in patients or existing ones, and move or cancel any upcoming appointment. Patients who use the app are told in their chat
+- Doctor leave and clinic holidays. Those days are closed for new bookings, and existing bookings are marked as needing a new time
 - Automatic refresh every 5 seconds, and a reset button for the demo data
 
 **Safety**
@@ -72,6 +74,7 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 | Question | Answer |
 |---|---|
 | What stops double booking? | A unique database index on doctor and start time for booked appointments. If two patients confirm together, only one succeeds. |
+| What if two patients want the same free time? | The first one to see a confirmation card holds it for 2 minutes. Others are offered different times and can check it again. |
 | Can the AI change an appointment? | No. Only a clear yes or the Confirm button can, and code handles both. |
 | What if Groq fails? | The app tries other keys and models, then a basic local parser. If that cannot understand the message, it says so and changes nothing. |
 | How is patient data protected? | The patient's identity comes from the login session, and the AI is never sent another patient's data. |
@@ -128,7 +131,7 @@ Real values belong in `.env.local` or the hosting settings, never in this reposi
 | `npm test` | Run all tests. No AI key needed |
 | `npm run build` | Create the production build |
 | `npm run db:check` | Print the accounts and appointments in the database |
-| `npm run ai:check` | Send 16 real messages to Groq. Uses the daily quota |
+| `npm run ai:check` | Send 17 real messages to Groq. Uses the daily quota |
 
 With the local database, stop `npm run dev` before running `npm run db:check`, because only one program can open it at a time.
 
@@ -151,11 +154,13 @@ Twilio's free number is for testing. Real patients need an approved WhatsApp Bus
 - **Fixed clinic time:** the date can be changed in one setting, but the time always stays at 09:00.
 - **Demo accounts only:** there is no signup or password change, and the demo password is public.
 - **One open request:** a new booking request replaces the patient's unconfirmed one.
-- **Reception is view-only:** staff can filter and reset, but cannot edit an appointment.
 - **Voice input:** hidden in browsers without speech recognition. The browser may send the recording to its own speech service.
 - **Urdu script:** understood in messages, but replies are in Roman Urdu. Without Groq, only common words are recognised.
+- **Leave does not move bookings:** reception moves or cancels each marked appointment.
+- **Editing keeps the doctor:** to change doctor, cancel and book again.
+- **Walk-in patients cannot log in:** reception manages their appointments.
 - **Login protection:** failed login attempts are counted per server, so this is a basic limit.
-- **Waiting list:** a patient waits for one exact time, not for any time that day. The free time is not held for anyone.
+- **Waiting list:** a patient waits for one exact time, not for any time that day. When it becomes free, it is held only once a patient presses **Take this time**.
 - **WhatsApp is optional:** it is hidden until a Twilio account is set up.
 - **Reminders are sent by reception:** a button sends them for today and tomorrow. There is no automatic schedule, because the demo date is fixed.
 

@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppHeader } from '@/frontend/components/app-header'
+import { AppointmentDialog, type Editing } from '@/frontend/components/appointment-dialog'
 import { AppointmentsTable } from '@/frontend/components/appointments-table'
 import { ChangeHistory } from '@/frontend/components/change-history'
+import { Closures } from '@/frontend/components/closures'
 import { DayBoard } from '@/frontend/components/day-board'
 import { RemindersButton } from '@/frontend/components/reminders-button'
 import { ResetButton } from '@/frontend/components/reset-button'
@@ -12,6 +14,7 @@ import { mondayOf, WeekCalendar } from '@/frontend/components/week-calendar'
 import type { DoctorDay, HistoryEntry, ReceptionAppointment, WaitingPatient } from '@/frontend/reception-types'
 import { apiGet, errorText } from '@/frontend/api'
 import { addDays, longDate, shortDate } from '@/shared/dates'
+import type { Closure } from '@/shared/types'
 
 const REFRESH_MS = 5_000
 const CARD = 'rounded-xl border border-line bg-surface'
@@ -24,7 +27,7 @@ type Props = {
   doctors: { id: string; name: string }[]
   whatsApp: boolean
 }
-type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; board: DoctorDay[]; waiting: WaitingPatient[] }
+type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; board: DoctorDay[]; waiting: WaitingPatient[]; closures: Closure[] }
 
 export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) {
   const [doctor, setDoctor] = useState('')
@@ -34,6 +37,7 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
   const [boardDate, setBoardDate] = useState(clinicDate)
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
+  const [editing, setEditing] = useState<Editing | null>(null)
   const latest = useRef(0)
   const loading = useRef(false)
 
@@ -48,14 +52,15 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
     // The week view needs every day, so it ignores the date filter.
     if (date && view === 'list') filters.set('date', date)
     try {
-      const [a, h, b, w] = await Promise.all([
+      const [a, h, b, w, c] = await Promise.all([
         apiGet<{ appointments: ReceptionAppointment[] }>(`/api/reception/appointments?${filters}`),
         apiGet<{ history: HistoryEntry[] }>('/api/reception/history'),
         apiGet<{ board: DoctorDay[] }>(`/api/reception/day?date=${boardDate}`),
         apiGet<{ waiting: WaitingPatient[] }>('/api/reception/waitlist'),
+        apiGet<{ closures: Closure[] }>('/api/reception/closures'),
       ])
       if (request !== latest.current) return // a newer request has started
-      setData({ appointments: a.appointments, history: h.history, board: b.board, waiting: w.waiting })
+      setData({ appointments: a.appointments, history: h.history, board: b.board, waiting: w.waiting, closures: c.closures })
       setError('')
     } catch (e) {
       if (request === latest.current) setError(errorText(e))
@@ -88,6 +93,12 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Reception</h1>
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button" onClick={() => setEditing({ type: 'new' })}
+              className="rounded-md bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+            >
+              New appointment
+            </button>
             {whatsApp && <RemindersButton />}
             <ResetButton onReset={load} />
           </div>
@@ -147,7 +158,13 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
           {data
             ? view === 'week'
               ? <WeekCalendar monday={monday} clinicDate={clinicDate} appointments={data.appointments} />
-              : <AppointmentsTable appointments={data.appointments} />
+              : (
+              <AppointmentsTable
+                appointments={data.appointments}
+                onMove={(appointment) => setEditing({ type: 'move', appointment })}
+                onCancel={(appointment) => setEditing({ type: 'cancel', appointment })}
+              />
+            )
             : <p className="px-4 py-8 text-center text-sm text-muted">{error ? 'Appointments could not be loaded.' : 'Loading appointments...'}</p>}
         </section>
 
@@ -160,6 +177,10 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
             <section className={`${CARD} p-4`} aria-labelledby="waiting-list">
               <h2 id="waiting-list" className="mb-2 text-base font-bold">Waiting list</h2>
               {data && <WaitingList waiting={data.waiting} />}
+            </section>
+            <section className={`${CARD} p-4`} aria-labelledby="closures">
+              <h2 id="closures" className="mb-2 text-base font-bold">Leave and holidays</h2>
+              {data && <Closures closures={data.closures} doctors={doctors} clinicDate={clinicDate} onChanged={load} />}
             </section>
           </div>
           <section className={`${CARD} p-4`} aria-labelledby="day-board">
@@ -177,6 +198,12 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
           </section>
         </div>
       </main>
+      {editing && (
+        <AppointmentDialog
+          editing={editing} doctors={doctors} clinicDate={clinicDate}
+          onClose={() => setEditing(null)} onSaved={load}
+        />
+      )}
     </div>
   )
 }

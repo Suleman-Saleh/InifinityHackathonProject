@@ -7,8 +7,10 @@ const STYLES = {
   past: 'border-line bg-page text-muted',
 }
 
+const AWAY = { HOLIDAY: 'Clinic holiday.', DOCTOR_LEAVE: 'On leave.' }
+
 export function DayBoard({ board }: { board: DoctorDay[] }) {
-  if (board.every((d) => d.slots.length === 0)) {
+  if (board.every((d) => d.slots.length === 0 && !d.closure)) {
     return <p className="text-sm text-muted">The clinic is closed on this day.</p>
   }
   return (
@@ -19,7 +21,7 @@ export function DayBoard({ board }: { board: DoctorDay[] }) {
             {d.doctorName} <span className="font-normal text-muted">{d.speciality}</span>
           </p>
           {d.slots.length === 0 ? (
-            <p className="mt-1 text-sm text-muted">Not working on this day.</p>
+            <p className="mt-1 text-sm text-muted">{d.closure ? AWAY[d.closure] : 'Not working on this day.'}</p>
           ) : (
             <ul className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {d.slots.map((s) => (

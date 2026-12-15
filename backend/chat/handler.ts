@@ -361,6 +361,9 @@ async function* explainProblem(
     return
   }
   const options = slotOptions(result.alternatives)
+  if (result.problem === 'SLOT_HELD') {
+    options.push({ label: r.checkAgain(start), action: { type: 'pick_slot', start } })
+  }
   if (result.problem === 'SLOT_TAKEN') {
     options.push({
       label: r.waitJoin(start), action: { type: 'join_waitlist', doctorId: doctor.id, start, appointmentId: movingId },

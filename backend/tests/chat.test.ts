@@ -8,7 +8,7 @@ import { isNo, isYes } from '@/backend/chat/yes-no'
 import type { Database } from '@/backend/database/db'
 import { resetDemoData } from '@/backend/database/seed'
 import type { ChatAction, ChatMessage } from '@/shared/chat'
-import { useTestDatabase } from './helpers'
+import { endHolds, useTestDatabase } from './helpers'
 
 // These run with no Groq key, so they also prove the app works without AI.
 let db: Database
@@ -102,6 +102,7 @@ describe('judge test 3: double booking', () => {
   })
   it('offers alternatives if the slot is taken after the card appears', async () => {
     const card = (await send('hira', 'Book Dr. Nadia on Friday at 11')).card!
+    await endHolds(db) // Hira waits longer than the hold
     const move = (await send('bilal', MOVE)).card!
     await act('bilal', { type: 'confirm', proposalId: move.proposalId })
     const late = await act('hira', { type: 'confirm', proposalId: card.proposalId })

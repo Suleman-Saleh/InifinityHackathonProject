@@ -2,13 +2,17 @@ import { clinicNow } from '@/backend/booking/clinic-date'
 import { getDb, type Queryable } from '@/backend/database/db'
 import { addDays, dateOf, timeOf, toMinutes } from '@/shared/dates'
 import type { Appointment, ChangeRequest, DoctorId, Problem, Proposal, Result, Slot } from '@/shared/types'
-import { checkRules, slotsOn, type Doctor } from '@/backend/booking/rules'
+import { checkRules, HOLD_MINUTES, slotsOn, type Doctor } from '@/backend/booking/rules'
 
 const START = `'YYYY-MM-DD"T"HH24:MI'`
 const SEARCH_DAYS = 28
 
+// A patient who is looking at a confirmation card holds that time for a short
+// while. It ends by itself, so nobody can block a time by walking away.
+const IS_HELD = `status = 'PENDING' AND created_at > now() - interval '${HOLD_MINUTES} minutes'`
+
 /** Thrown inside a transaction to cancel it and report why. */
-class BookingProblem extends Error {
+export class BookingProblem extends Error {
   constructor(readonly problem: Problem) {
     super(problem)
   }
@@ -19,13 +23,17 @@ class BookingProblem extends Error {
 export async function listDoctors(q?: Queryable): Promise<Doctor[]> {
   const { rows } = await (q ?? (await getDb())).query<Doctor>(
     `SELECT id, name, speciality, working_days AS "workingDays",
-            to_char(opens_at, 'HH24:MI') AS "opensAt", to_char(closes_at, 'HH24:MI') AS "closesAt"
+            to_char(opens_at, 'HH24:MI') AS "opensAt", to_char(closes_at, 'HH24:MI') AS "closesAt",
+            COALESCE((
+              SELECT json_agg(json_build_object('from', c.from_date::text, 'to', c.to_date::text, 'holiday', c.doctor_id IS NULL))
+              FROM closures c WHERE c.doctor_id = doctors.id OR c.doctor_id IS NULL
+            ), '[]'::json) AS off
      FROM doctors ORDER BY array_position(ARRAY['nadia', 'kashif', 'amna'], id)`,
   )
   return rows
 }
 
-async function getDoctor(id: string, q?: Queryable): Promise<Doctor> {
+export async function getDoctor(id: string, q?: Queryable): Promise<Doctor> {
   const doctor = (await listDoctors(q)).find((d) => d.id === id)
   if (!doctor) throw new BookingProblem('NOT_FOUND')
   return doctor
@@ -48,11 +56,16 @@ type Exclude = { patientId?: string; appointmentId?: string }
 /** Free slots for one doctor across a range of dates. */
 async function freeSlots(doctor: Doctor, from: string, days: number, exclude: Exclude = {}): Promise<Slot[]> {
   const db = await getDb()
-  // Busy: the doctor's bookings, plus this patient's own other bookings.
+  // Busy: the doctor's bookings, this patient's own other bookings, and times
+  // that another patient is confirming right now.
   const { rows } = await db.query<{ start: string }>(
     `SELECT to_char(start_at, ${START}) AS start FROM appointments
      WHERE status = 'BOOKED' AND start_at >= $1::timestamp AND start_at < $2::timestamp
-       AND (doctor_id = $3 OR (patient_id = $4 AND id IS DISTINCT FROM $5::uuid))`,
+       AND (doctor_id = $3 OR (patient_id = $4 AND id IS DISTINCT FROM $5::uuid))
+     UNION
+     SELECT to_char(new_start, ${START}) FROM proposals
+     WHERE ${IS_HELD} AND doctor_id = $3 AND patient_id IS DISTINCT FROM $4
+       AND new_start >= $1::timestamp AND new_start < $2::timestamp`,
     [from, addDays(from, days), doctor.id, exclude.patientId ?? null, exclude.appointmentId ?? null],
   )
   const busy = new Set(rows.map((r) => r.start))
@@ -89,7 +102,7 @@ export async function findNearestSlots(doctorId: DoctorId, start: string, exclud
 
 // ---------- Proposing (never changes an appointment) ----------
 
-async function findOwnAppointment(q: Queryable, patientId: string, id: string) {
+export async function findOwnAppointment(q: Queryable, patientId: string, id: string) {
   const { rows } = await q.query<{ doctorId: DoctorId; start: string; status: string }>(
     `SELECT doctor_id AS "doctorId", to_char(start_at, ${START}) AS start, status
      FROM appointments WHERE id = $1 AND patient_id = $2`,
@@ -99,8 +112,12 @@ async function findOwnAppointment(q: Queryable, patientId: string, id: string) {
   return rows[0]
 }
 
-/** All checks for one slot: clinic rules, then doctor and patient bookings. */
-async function checkSlot(q: Queryable, doctor: Doctor, start: string, patientId: string, movingId: string | null) {
+/** Makes two people asking for the same time go one after the other. */
+export const lockSlot = (q: Queryable, doctorId: string, start: string) =>
+  q.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [doctorId, start])
+
+/** All checks for one slot: clinic rules, bookings, then other patients' holds. */
+export async function checkSlot(q: Queryable, doctor: Doctor, start: string, patientId: string, movingId: string | null) {
   const broken = checkRules(doctor, start, clinicNow())
   if (broken) throw new BookingProblem(broken)
   const { rows } = await q.query<{ doctorId: string }>(
@@ -111,6 +128,12 @@ async function checkSlot(q: Queryable, doctor: Doctor, start: string, patientId:
   )
   if (rows.some((r) => r.doctorId === doctor.id)) throw new BookingProblem('SLOT_TAKEN')
   if (rows.length > 0) throw new BookingProblem('PATIENT_BUSY')
+  const held = await q.query(
+    `SELECT id FROM proposals
+     WHERE ${IS_HELD} AND doctor_id = $1 AND new_start = $2::timestamp AND patient_id <> $3 LIMIT 1`,
+    [doctor.id, start, patientId],
+  )
+  if (held.rows.length > 0) throw new BookingProblem('SLOT_HELD')
 }
 
 export async function proposeChange(patientId: string, request: ChangeRequest): Promise<Result<Proposal>> {
@@ -121,11 +144,16 @@ export async function proposeChange(patientId: string, request: ChangeRequest): 
   try {
     const data = await db.tx(async (q) => {
       // One proposal at a time per patient, even from two open tabs.
-      await q.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [patientId])
+      await q.query('SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE', [patientId])
       const current = appointmentId ? await findOwnAppointment(q, patientId, appointmentId) : null
       const doctor = await getDoctor(current?.doctorId ?? doctorId!, q)
       doctorId = doctor.id
-      if (newStart) await checkSlot(q, doctor, newStart, patientId, appointmentId)
+      if (newStart) {
+        // If two patients ask at the same moment, the second waits here and then
+        // sees the first one's hold.
+        await lockSlot(q, doctor.id, newStart)
+        await checkSlot(q, doctor, newStart, patientId, appointmentId)
+      }
 
       await q.query(`UPDATE proposals SET status = 'REPLACED' WHERE patient_id = $1 AND status = 'PENDING'`, [patientId])
       const { rows } = await q.query<{ id: string }>(
@@ -240,19 +268,21 @@ export async function closeOpenProposal(patientId: string): Promise<void> {
 
 // ---------- Errors ----------
 
-/** Turns a failure into a reason and real free alternatives. Unknown errors are rethrown. */
+/** The reason a change failed. Unknown errors are rethrown. */
+export function problemOf(error: unknown): Problem {
+  if (error instanceof BookingProblem) return error.problem
+  const db = error as { code?: string; constraint?: string; message?: string }
+  if (db.code !== '23505') throw error
+  // The unique index stopped two bookings at the same moment.
+  const detail = `${db.constraint ?? ''} ${db.message ?? ''}`
+  return detail.includes('one_booking_per_patient_slot') ? 'PATIENT_BUSY' : 'SLOT_TAKEN'
+}
+
+/** Turns a failure into a reason and real free alternatives. */
 async function explain(
   error: unknown, doctorId: DoctorId | null, start: string | null, exclude: Exclude,
 ): Promise<{ ok: false; problem: Problem; alternatives: Slot[] }> {
-  let problem: Problem
-  const db = error as { code?: string; constraint?: string; message?: string }
-  if (error instanceof BookingProblem) problem = error.problem
-  else if (db.code === '23505') {
-    // The unique index stopped two bookings at the same moment.
-    const detail = `${db.constraint ?? ''} ${db.message ?? ''}`
-    problem = detail.includes('one_booking_per_patient_slot') ? 'PATIENT_BUSY' : 'SLOT_TAKEN'
-  } else throw error
-
+  const problem = problemOf(error)
   const wantsAlternatives = doctorId && start && !['NOT_FOUND', 'NO_LONGER_PENDING'].includes(problem)
   return { ok: false, problem, alternatives: wantsAlternatives ? await findNearestSlots(doctorId, start, exclude) : [] }
 }

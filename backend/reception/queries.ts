@@ -1,5 +1,5 @@
 import { listDoctors } from '@/backend/booking/engine'
-import { slotsOn } from '@/backend/booking/rules'
+import { closureOn, slotsOn } from '@/backend/booking/rules'
 import { clinicNow } from '@/backend/booking/clinic-date'
 import { getDb } from '@/backend/database/db'
 import { dateOf } from '@/shared/dates'
@@ -9,6 +9,11 @@ const START = `'YYYY-MM-DD"T"HH24:MI'`
 export type ReceptionAppointment = {
   id: string; patientName: string; doctorId: string; doctorName: string
   start: string; status: 'BOOKED' | 'CANCELLED'; reason: string | null
+  patientId: string; phone: string | null
+  /** Still ahead, so reception can move or cancel it. */
+  canChange: boolean
+  /** Booked on a day of leave or a holiday. */
+  needsNewTime: boolean
 }
 export type HistoryEntry = {
   id: number; patientName: string; doctorName: string; action: 'BOOK' | 'RESCHEDULE' | 'CANCEL'
@@ -17,6 +22,7 @@ export type HistoryEntry = {
 export type WaitingPatient = { id: string; patientName: string; doctorName: string; start: string }
 export type DayBoard = {
   doctorId: string; doctorName: string; speciality: string
+  closure: 'HOLIDAY' | 'DOCTOR_LEAVE' | null
   slots: { start: string; state: 'free' | 'booked' | 'past'; patientName: string | null }[]
 }[]
 
@@ -24,13 +30,19 @@ export async function listAppointments(filter: { doctorId?: string; date?: strin
   const db = await getDb()
   const { rows } = await db.query<ReceptionAppointment>(
     `SELECT a.id, u.name AS "patientName", a.doctor_id AS "doctorId", d.name AS "doctorName",
-            to_char(a.start_at, ${START}) AS start, a.status, a.reason
+            to_char(a.start_at, ${START}) AS start, a.status, a.reason,
+            a.patient_id AS "patientId", w.phone,
+            (a.status = 'BOOKED' AND a.start_at > $3::timestamp) AS "canChange",
+            (a.status = 'BOOKED' AND a.start_at > $3::timestamp AND EXISTS (
+              SELECT 1 FROM closures c WHERE (c.doctor_id = a.doctor_id OR c.doctor_id IS NULL)
+                AND a.start_at::date BETWEEN c.from_date AND c.to_date)) AS "needsNewTime"
      FROM appointments a
+     LEFT JOIN walk_ins w ON w.user_id = a.patient_id
      JOIN users u ON u.id = a.patient_id
      JOIN doctors d ON d.id = a.doctor_id
      WHERE ($1::text IS NULL OR a.doctor_id = $1) AND ($2::date IS NULL OR a.start_at::date = $2::date)
      ORDER BY a.start_at, d.name, a.created_at`,
-    [filter.doctorId ?? null, filter.date ?? null],
+    [filter.doctorId ?? null, filter.date ?? null, clinicNow()],
   )
   return rows
 }
@@ -70,7 +82,7 @@ export async function getDayBoard(date: string): Promise<DayBoard> {
     appointments.filter((a) => a.status === 'BOOKED').map((a) => [`${a.doctorId} ${a.start}`, a.patientName]),
   )
   return doctors.map((d) => ({
-    doctorId: d.id, doctorName: d.name, speciality: d.speciality,
+    doctorId: d.id, doctorName: d.name, speciality: d.speciality, closure: closureOn(d, dateOf(date)),
     slots: slotsOn(d, dateOf(date)).map((start) => {
       const patientName = booked.get(`${d.id} ${start}`) ?? null
       return { start, patientName, state: patientName ? 'booked' : start <= clinicNow() ? 'past' : 'free' }

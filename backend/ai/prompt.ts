@@ -44,6 +44,9 @@ EXAMPLES (today is Tue 2026-12-15, patient has an appointment on Thu 2026-12-17)
 "kal dentist ke saath appointment chahiye" -> book, kashif, target_date 2026-12-16, roman_urdu
 "I can't come on Thursday, please cancel" -> cancel, current_date 2026-12-17, en`
 
+// Monday first. Spellings vary, so the common ones are listed.
+const URDU_DAYS = ['peer / somwar', 'mangal', 'budh', 'jumerat / jumeraat', 'juma / jumma / jumme', 'hafta / sanichar', 'itwar']
+
 /** Dates the AI can choose from, so it never has to calculate one. */
 function calendar(today: string): string {
   const labels = ['TODAY / aaj', 'tomorrow / kal', 'day after tomorrow / parson']
@@ -53,7 +56,7 @@ function calendar(today: string): string {
       labels[i],
       // Without this, the AI sometimes books today when a patient names today's weekday.
       i === 0 ? `only for "today", never for "${weekdayName(date)}"` : null,
-      i >= 1 && i <= 7 ? `"${weekdayName(date)}" and "next ${weekdayName(date)}"` : null,
+      i >= 1 && i <= 7 ? `"${weekdayName(date)}" and "next ${weekdayName(date)}" / ${URDU_DAYS[weekday(date) - 1]}` : null,
       weekday(date) >= 6 ? 'closed' : null,
     ].filter(Boolean)
     return `${date} ${weekdayName(date).slice(0, 3)}${notes.length ? ` (${notes.join(', ')})` : ''}`

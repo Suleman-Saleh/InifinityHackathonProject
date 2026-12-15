@@ -22,10 +22,13 @@ export type ChangeRequest =
 export type Problem =
   | 'PAST'
   | 'CLINIC_CLOSED'
+  | 'HOLIDAY'
   | 'DOCTOR_OFF'
+  | 'DOCTOR_LEAVE'
   | 'OUTSIDE_HOURS'
   | 'INVALID_SLOT'
   | 'SLOT_TAKEN'
+  | 'SLOT_HELD'
   | 'PATIENT_BUSY'
   | 'NOT_FOUND'
   | 'NO_LONGER_PENDING'
@@ -44,6 +47,12 @@ export type Result<T> =
 
 /** A booked time that a patient is waiting for. */
 export type WaitEntry = { id: string; doctorId: DoctorId; doctorName: string; start: string }
+
+/** Doctor leave, or a clinic holiday when doctorId is null. Both dates are included. */
+export type Closure = {
+  id: string; doctorId: DoctorId | null; doctorName: string | null
+  from: string; to: string; reason: string | null
+}
 
 /** What happened when reception sent WhatsApp reminders. */
 export type ReminderResult = { sent: number; failed: number; notConnected: number }
