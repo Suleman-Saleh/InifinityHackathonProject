@@ -4,7 +4,8 @@ import { detectLanguage, parseLocally } from '@/backend/ai/local-parser'
 import { buildPrompt } from '@/backend/ai/prompt'
 import { Understanding, UNDERSTANDING_SCHEMA } from '@/backend/ai/understanding'
 import {
-  confirmProposal, declineProposal, findNearestSlots, getAvailableSlots, getMyAppointments, listDoctors, proposeChange,
+  closeOpenProposal, confirmProposal, declineProposal, findNearestSlots, getAvailableSlots, getMyAppointments, listDoctors,
+  proposeChange,
 } from '@/backend/booking/engine'
 import { checkRules, type Doctor } from '@/backend/booking/rules'
 import { clinicNow, clinicToday } from '@/backend/booking/clinic-date'
@@ -209,6 +210,7 @@ function merge(open: OpenRequest | null, u: Understanding): OpenRequest {
 
 /** Works out the exact change and asks for confirmation. Never changes an appointment. */
 async function* resolve(userId: string, request: OpenRequest, r: Replies): Events {
+  await closeOpenProposal(userId)
   await saveRequest(userId, request)
   const doctors = await listDoctors()
 
@@ -321,6 +323,7 @@ async function* explainProblem(
 
 /** Lists free times as buttons. */
 async function* showAvailability(userId: string, request: OpenRequest, r: Replies): Events {
+  await closeOpenProposal(userId)
   await saveRequest(userId, request)
   const doctors = await listDoctors()
   const doctor = doctors.find((d) => d.id === request.doctorId)

@@ -65,6 +65,15 @@ describe('judge test 1: reschedule', () => {
     await act('bilal', { type: 'confirm', proposalId: first.card!.proposalId })
     expect(await booked('bilal')).toEqual(BILAL_OLD)
   })
+  it.each([
+    ['a refused request', 'Book Dr. Nadia on Saturday at 11'],
+    ['a request that needs a time', 'Book the dentist on Wednesday'],
+  ])('"yes" after %s does not confirm the old card', async (_name, text) => {
+    expect((await send('hira', 'Book Dr. Nadia on Friday at 11')).card).not.toBeNull()
+    expect((await send('hira', text)).card).toBeNull()
+    await send('hira', 'yes')
+    expect(await booked('hira')).toEqual([])
+  })
   it('tells Rabia that Dr. Amna is off on Friday', async () => {
     const reply = await send('rabia', 'Move my appointment to Friday, same time')
     expect(reply.text).toContain('does not work on Fridays')

@@ -232,6 +232,12 @@ export async function declineProposal(patientId: string, proposalId: string): Pr
   )
 }
 
+/** Closes any open card, so a later "yes" cannot confirm an older request. Changes no appointment. */
+export async function closeOpenProposal(patientId: string): Promise<void> {
+  const db = await getDb()
+  await db.query(`UPDATE proposals SET status = 'REPLACED' WHERE patient_id = $1 AND status = 'PENDING'`, [patientId])
+}
+
 // ---------- Errors ----------
 
 /** Turns a failure into a reason and real free alternatives. Unknown errors are rethrown. */
