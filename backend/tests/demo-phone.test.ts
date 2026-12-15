@@ -77,3 +77,8 @@ it('disappears when Twilio is set up', async () => {
   expect(await linkedPhone('usama')).toBeNull()
   expect(await sendReminders()).toEqual({ sent: 0, failed: 0, notConnected: 1 })
 })
+it('answers "haan" in Roman Urdu', async () => {
+  await write('bilal', `LINK ${await createLinkCode('bilal')}`)
+  expect(await write('bilal', 'meri appointment jumma ko 11 baje shift kar dein')).toContain('Reply *YES*')
+  expect(await write('bilal', 'haan')).toContain('Ho gaya')
+})

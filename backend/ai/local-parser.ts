@@ -17,7 +17,7 @@ const WEEKDAYS: [RegExp, number][] = [
 ]
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
-const URDU = /\b(hai|hain|hoon|hun|ka|ki|ko|kar|karo|kardo|karna|karwa\w*|mera|meri|mujhe|mujhay|chahiye|chahye|parson?|kal|aaj|baje|bajay|nahi|nahin|dein|dijiye|waqt|daant|bacha|bache|kya|aur|saath|mein)\b/
+const URDU = /\b(hai|hain|hoon|hun|ka|ki|ko|kar|karo|kardo|karna|karwa\w*|mera|meri|mujhe|mujhay|chahiye|chahye|parson?|kal|aaj|baje|bajay|nahi|nahin|dein|dijiye|waqt|daant|bacha|bache|kya|aur|saath|mein|haan|ji|jee|theek|thik|rehne|rehnay)\b/
 
 /** Urdu script also gets Roman Urdu replies. */
 export const detectLanguage = (text: string): Language =>
