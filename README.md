@@ -8,9 +8,9 @@ Built for Infinity Hack '26, 15 December 2026.
 
 | | |
 |---|---|
-| **Live app** | _To be added_ |
+| **Live app** | https://inifinity-hackathon-project.vercel.app |
 | **Demo video** | _To be added_ |
-| **Team name** | _To be added_ |
+| **Team name** | Dual Byte |
 | **Members** | Muhammad Ali, Muhammad Suleman |
 
 ## Try it

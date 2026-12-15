@@ -14,7 +14,7 @@ Last checked: 15 December 2026. `[x]` means built and tested. "Started" means th
 | Setup | 6 of 6 | 0 | 0 |
 | Ali, required | 11 of 11 | 0 | 0 |
 | Ali, recommended | 6 of 6 | 0 | 0 |
-| Suleman, required | 11 of 12 | 0 | 1 |
+| Suleman, required | 12 of 12 | 0 | 0 |
 | Suleman, recommended | 6 of 6 | 0 | 0 |
 
 **The whole backend is finished, including Suleman's booking rules, login and reception API.** Suleman, please read it instead of building it again, because judges may ask you about it. Start with `backend/booking/engine.ts`.
@@ -23,7 +23,7 @@ Last checked: 15 December 2026. `[x]` means built and tested. "Started" means th
 
 | Ali | Suleman |
 | --- | --- |
-| Test all judge scenarios on the live link | Hosted database and Vercel deployment |
+| Test all judge scenarios on the live link | Final reset on the live link before judging |
 | Demo video | README links, Drive folder and `SUBMISSION` file |
 
 The screens and the API they use are listed in frontend/README.md.
@@ -174,7 +174,7 @@ These functions are built and tested. Tell each other before changing one, becau
 
 - [x] Reset demo data button and API
 
-- [ ] First deployment on Vercel
+- [x] First deployment on Vercel
 
 ### Recommended, in order
 
