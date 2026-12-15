@@ -44,9 +44,11 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 - Buttons for free times when a slot is taken, the clinic is closed or the doctor is off
 - Replies in Roman Urdu to Roman Urdu messages
 - A My appointments panel that updates after each change
+- Voice input in English. The text appears in the message box, and nothing is sent until the patient presses Send
 
 **Reception**
 - All appointments, with doctor and date filters
+- A Monday to Friday calendar of booked appointments
 - Change history, such as "Rescheduled from Thu 17 Dec 11:00 to Fri 18 Dec 11:00 by patient"
 - A day view of free and booked slots
 - Automatic refresh every 5 seconds, and a reset button for the demo data
@@ -132,6 +134,7 @@ With the local database, stop `npm run dev` before running `npm run db:check`, b
 - **Demo accounts only:** there is no signup or password change, and the demo password is public.
 - **One open request:** a new booking request replaces the patient's unconfirmed one.
 - **Reception is view-only:** staff can filter and reset, but cannot edit an appointment.
+- **Voice input:** English only, and hidden in browsers without speech recognition. The browser may send the recording to its own speech service.
 - **Patient screen:** changes made on another device appear in My appointments only after a page reload.
 - **Login protection:** failed login attempts are counted per server, so this is a basic limit.
 - **No reminders:** the app does not send email, SMS or WhatsApp messages.

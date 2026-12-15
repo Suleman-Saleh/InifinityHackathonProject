@@ -11,6 +11,7 @@ Screens and components that run in the browser. All screens are built.
 | `components/chat-panel.tsx` | Ali | Built |
 | `components/chat-message.tsx` | Ali | Built |
 | `components/confirmation-card.tsx` | Ali | Built |
+| `components/voice-button.tsx` | Suleman | Built |
 | `screens/login-screen.tsx` | Suleman | Built |
 | `screens/reception-screen.tsx` | Suleman | Built |
 | `components/logo-mark.tsx` | Ali | Built |
@@ -21,6 +22,7 @@ Screens and components that run in the browser. All screens are built.
 | `components/status-badge.tsx` | Suleman | Built |
 | `components/change-history.tsx` | Suleman | Built |
 | `components/day-board.tsx` | Suleman | Built |
+| `components/week-calendar.tsx` | Suleman | Built |
 
 ## Rules
 

@@ -6,12 +6,14 @@ import { AppointmentsTable } from '@/frontend/components/appointments-table'
 import { ChangeHistory } from '@/frontend/components/change-history'
 import { DayBoard } from '@/frontend/components/day-board'
 import { ResetButton } from '@/frontend/components/reset-button'
+import { mondayOf, WeekCalendar } from '@/frontend/components/week-calendar'
 import type { DoctorDay, HistoryEntry, ReceptionAppointment } from '@/frontend/reception-types'
 import { apiGet, errorText } from '@/frontend/api'
-import { longDate } from '@/shared/dates'
+import { addDays, longDate, shortDate } from '@/shared/dates'
 
 const REFRESH_MS = 5_000
 const CARD = 'rounded-xl border border-line bg-surface'
+const SMALL_BUTTON = 'rounded-md border border-line px-3 py-2 text-sm font-medium hover:bg-page'
 const FIELD = 'mt-1 block rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink'
 
 type Props = {
@@ -24,6 +26,8 @@ type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; boa
 export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
   const [doctor, setDoctor] = useState('')
   const [date, setDate] = useState('')
+  const [view, setView] = useState<'list' | 'week'>('list')
+  const [monday, setMonday] = useState(mondayOf(clinicDate))
   const [boardDate, setBoardDate] = useState(clinicDate)
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
@@ -33,7 +37,8 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
     const request = ++latest.current
     const filters = new URLSearchParams()
     if (doctor) filters.set('doctor', doctor)
-    if (date) filters.set('date', date)
+    // The week view needs every day, so it ignores the date filter.
+    if (date && view === 'list') filters.set('date', date)
     try {
       const [a, h, b] = await Promise.all([
         apiGet<{ appointments: ReceptionAppointment[] }>(`/api/reception/appointments?${filters}`),
@@ -46,7 +51,7 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
     } catch (e) {
       if (request === latest.current) setError(errorText(e))
     }
-  }, [doctor, date, boardDate])
+  }, [doctor, date, view, boardDate])
 
   useEffect(() => {
     void load()
@@ -59,7 +64,10 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
 
   function filterByDate(value: string) {
     setDate(value)
-    if (value) setBoardDate(value)
+    if (value) {
+      setBoardDate(value)
+      setMonday(mondayOf(value))
+    }
   }
 
   return (
@@ -79,7 +87,17 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
 
         <section className={CARD} aria-labelledby="all-appointments">
           <div className="flex flex-wrap items-end gap-4 border-b border-line p-4">
-            <h2 id="all-appointments" className="mr-auto self-center text-base font-bold">All appointments</h2>
+            <h2 id="all-appointments" className="self-center text-base font-bold">All appointments</h2>
+            <div role="group" aria-label="View" className="mr-auto flex self-center rounded-md border border-line p-0.5">
+              {(['list', 'week'] as const).map((option) => (
+                <button
+                  key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}
+                  className={`rounded px-3 py-1.5 text-sm font-medium ${view === option ? 'bg-brand text-white' : 'hover:bg-page'}`}
+                >
+                  {option === 'list' ? 'List' : 'Week'}
+                </button>
+              ))}
+            </div>
             <label className="text-sm font-medium">
               Doctor
               <select value={doctor} onChange={(e) => setDoctor(e.target.value)} className={FIELD}>
@@ -87,11 +105,13 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
                 {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             </label>
-            <label className="text-sm font-medium">
-              Date
-              <input type="date" value={date} onChange={(e) => filterByDate(e.target.value)} className={FIELD} />
-            </label>
-            {(doctor || date) && (
+            {view === 'list' && (
+              <label className="text-sm font-medium">
+                Date
+                <input type="date" value={date} onChange={(e) => filterByDate(e.target.value)} className={FIELD} />
+              </label>
+            )}
+            {(doctor || (date && view === 'list')) && (
               <button
                 type="button" onClick={() => { setDoctor(''); setDate('') }}
                 className="rounded-md px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-soft"
@@ -100,8 +120,20 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
               </button>
             )}
           </div>
+          {view === 'week' && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+              <p className="mr-auto text-sm font-semibold" aria-live="polite">
+                {shortDate(monday)} to {shortDate(addDays(monday, 4))} {addDays(monday, 4).slice(0, 4)}
+              </p>
+              <button type="button" onClick={() => setMonday(addDays(monday, -7))} className={SMALL_BUTTON}>Previous week</button>
+              <button type="button" onClick={() => setMonday(mondayOf(clinicDate))} className={SMALL_BUTTON}>This week</button>
+              <button type="button" onClick={() => setMonday(addDays(monday, 7))} className={SMALL_BUTTON}>Next week</button>
+            </div>
+          )}
           {data
-            ? <AppointmentsTable appointments={data.appointments} />
+            ? view === 'week'
+              ? <WeekCalendar monday={monday} clinicDate={clinicDate} appointments={data.appointments} />
+              : <AppointmentsTable appointments={data.appointments} />
             : <p className="px-4 py-8 text-center text-sm text-muted">{error ? 'Appointments could not be loaded.' : 'Loading appointments...'}</p>}
         </section>
 

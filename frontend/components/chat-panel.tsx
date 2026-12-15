@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, loadChat, sendChat } from '@/frontend/api'
 import type { ChatAction, ChatMessage as Message } from '@/shared/chat'
 import { ChatMessage } from './chat-message'
+import { VoiceButton } from './voice-button'
 
 const EXAMPLES = [
   'Move my appointment to Friday, same time',
@@ -28,6 +29,7 @@ export function ChatPanel({ onAppointmentsChanged }: { onAppointmentsChanged: ()
   const busyRef = useRef(false)
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const typedBefore = useRef('') // text already in the box when the patient starts speaking
 
   const refresh = useCallback(async () => {
     try {
@@ -166,6 +168,15 @@ export function ChatPanel({ onAppointmentsChanged }: { onAppointmentsChanged: ()
           autoComplete="off"
           placeholder="Type your message"
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-line px-3.5 text-base placeholder:text-muted"
+        />
+        <VoiceButton
+          disabled={busy}
+          onStart={() => {
+            setError(null)
+            typedBefore.current = draft.trim()
+          }}
+          onText={(text) => setDraft(`${typedBefore.current} ${text}`.trim().slice(0, 500))}
+          onProblem={setError}
         />
         <button
           type="submit"
