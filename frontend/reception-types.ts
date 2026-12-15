@@ -7,6 +7,10 @@ export type ReceptionAppointment = {
   start: string
   status: 'BOOKED' | 'CANCELLED'
   reason: string | null
+  patientId: string
+  phone: string | null
+  canChange: boolean
+  needsNewTime: boolean
 }
 
 export type HistoryEntry = {
@@ -23,7 +27,10 @@ export type DoctorDay = {
   doctorId: string
   doctorName: string
   speciality: string
+  closure: 'HOLIDAY' | 'DOCTOR_LEAVE' | null
   slots: { start: string; state: 'free' | 'booked' | 'past'; patientName: string | null }[]
 }
 
 export type WaitingPatient = { id: string; patientName: string; doctorName: string; start: string }
+
+export type StaffPatient = { id: string; name: string; phone: string | null }

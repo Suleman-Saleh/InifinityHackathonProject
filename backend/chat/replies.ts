@@ -52,6 +52,8 @@ const en = {
       case 'SLOT_HELD': return `Another patient is confirming ${when(start)} with ${doctor.name} right now, so I have not booked it. If they do not take it, it will be free again within ${HOLD_MINUTES} minutes.`
       case 'PATIENT_BUSY': return `You already have another appointment on ${when(start)}, so I have not booked this one.`
       case 'CLINIC_CLOSED': return `${longDate(date)} is a ${weekdayName(date)}, and the clinic is closed on Saturdays and Sundays.`
+      case 'HOLIDAY': return `The clinic is closed for a holiday on ${longDate(date)}.`
+      case 'DOCTOR_LEAVE': return `${doctor.name} is on leave on ${longDate(date)}.`
       case 'DOCTOR_OFF': return `${doctor.name} does not work on ${weekdayName(date)}s. ${shortName(doctor.name)} works on ${dayNames(doctor, 'and')}, ${doctor.opensAt} to ${doctor.closesAt}.`
       case 'OUTSIDE_HOURS': return `${timeOf(start)} is outside ${shortName(doctor.name)}'s hours. Appointments run from ${doctor.opensAt} to ${doctor.closesAt}, and the last one starts at ${lastSlot(doctor)}.`
       case 'INVALID_SLOT': return 'Appointments start on the hour or half hour, such as 11:00 or 11:30.'
@@ -127,6 +129,8 @@ const ur: Replies = {
       case 'SLOT_HELD': return `${doctor.name} ke saath ${when(start)} abhi aik aur patient confirm kar raha hai, is liye maine book nahi kiya. Agar unhon ne na liya to ${HOLD_MINUTES} minute mein dobara khali ho jaye ga.`
       case 'PATIENT_BUSY': return `${when(start)} par aap ki pehle se aik aur appointment hai, is liye yeh book nahi ki.`
       case 'CLINIC_CLOSED': return `${longDate(date)} ko clinic band hai. Clinic Saturday aur Sunday ko band hota hai.`
+      case 'HOLIDAY': return `${longDate(date)} ko chutti ki wajah se clinic band hai.`
+      case 'DOCTOR_LEAVE': return `${doctor.name} ${longDate(date)} ko chutti par hain.`
       case 'DOCTOR_OFF': return `${doctor.name} ${weekdayName(date)} ko nahi hote. ${shortName(doctor.name)} ke din: ${dayNames(doctor, 'aur')}, ${doctor.opensAt} se ${doctor.closesAt}.`
       case 'OUTSIDE_HOURS': return `${timeOf(start)} ${shortName(doctor.name)} ke waqt se bahar hai. Waqt ${doctor.opensAt} se ${doctor.closesAt} hai, aur aakhri appointment ${lastSlot(doctor)} par shuru hoti hai.`
       case 'INVALID_SLOT': return 'Appointments poore ya aadhe ghante par shuru hoti hain, jaise 11:00 ya 11:30.'

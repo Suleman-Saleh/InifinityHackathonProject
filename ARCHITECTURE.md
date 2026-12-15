@@ -94,6 +94,7 @@ The frontend reaches the backend only through `/api/...` requests, so secrets an
 ### Added after the main features
 - Waiting list for booked times (section 8)
 - Booking and reminders on WhatsApp, hidden until a Twilio account is set up (section 8)
+- Reception booking for walk-in patients, moving and cancelling, doctor leave and clinic holidays (section 6)
 
 ### [O] Optional
 - Read-only doctor screen for Nadia, Kashif and Amna (the pack calls it an optional bonus, without listing marks)
@@ -121,7 +122,7 @@ The last time listed is the start of the last slot.
 **Checks before a proposal, and again at confirmation**
 1. Date and time are valid and not in the past
 2. Clinic is open (not Saturday or Sunday)
-3. Doctor works that day
+3. Doctor works that day, and neither the doctor nor the clinic is away
 4. Time is inside working hours and on a 30-minute slot
 5. Doctor's slot is free
 6. Patient has no other appointment at that time
@@ -232,13 +233,15 @@ Tables added later. The full definitions are in `backend/database/schema.ts`.
 | `whatsapp_codes` | One-time codes for connecting a phone, valid for 10 minutes |
 | `whatsapp_received` | Handled WhatsApp message IDs, so a repeated delivery is ignored |
 | `reminders` | Reminders already sent, one per appointment time |
+| `walk_ins` | Patients added by reception, with an optional phone number. They cannot log in |
+| `closures` | Doctor leave, or clinic holidays when no doctor is set |
 
 **Why the unique index covers only `BOOKED` rows:** a normal unique rule would keep a cancelled slot blocked forever.
 
 ### Seed and reset
 Users and doctors are created once. The exact emails are `reception@`, `bilal@`, `usama@`, `rabia@`, `hira@`, `nadia@`, `kashif@` and `amna@shifacare.example`, all with password `Demo123!`. Passwords are stored as hashes.
 
-Reset runs in one transaction: delete chats, proposals, waiting list, change history and appointments, then insert exactly these:
+Reset runs in one transaction: delete chats, proposals, waiting list, change history, appointments, leave, holidays and walk-in patients, then insert exactly these:
 
 | Patient | Doctor | Start |
 |---|---|---|
@@ -264,6 +267,10 @@ Hira has none. Users stay logged in after a reset, and WhatsApp numbers stay con
 | `GET /api/reception/history` | Reception | Change history | [B] |
 | `GET /api/reception/day` | Reception | Booked and free slots for a date | [S] |
 | `GET /api/reception/waitlist` | Reception | Patients waiting for a booked time | Added |
+| `POST /api/reception/changes` | Reception | Book, move or cancel for a patient | Added |
+| `GET /api/reception/patients` | Reception | Patients to choose from | Added |
+| `GET /api/reception/slots` | Reception | Free times for a doctor and day | Added |
+| `GET`, `POST`, `DELETE /api/reception/closures` | Reception | Leave and holidays | Added |
 | `POST /api/reception/reminders` | Reception | Send WhatsApp reminders for today and tomorrow | Added |
 | `DELETE /api/waitlist?id=` | Patient | Leave a waiting list | Added |
 | `GET`, `POST`, `DELETE /api/whatsapp/link` | Patient | Show, connect or disconnect a phone | Added |
@@ -318,6 +325,13 @@ Button presses do not call the AI. The server validates every picked slot again,
 - A late Confirm still works if nobody else has booked or is confirming that time.
 - If two patients ask at the same moment, a database lock on that doctor and time lets only one get the card.
 - The hold is a convenience. The unique index is still what prevents double booking.
+
+### Changes by reception
+- Reception uses the same slot checks, holds and unique indexes as patients, so it cannot double book either.
+- A walk-in patient and the booking are saved together. If the time is taken, neither is saved.
+- A change closes the patient's open confirmation card, so an old "yes" cannot undo it. The patient is told in the chat, and the freed time is offered to the waiting list.
+- Leave and holidays are part of each doctor's schedule, so the chat, WhatsApp, the waiting list and reception all follow them.
+- Patients are told that a doctor is on leave, but not the reason.
 
 ### How confirmation stays safe
 Inside one database transaction, `confirmProposal`:
@@ -512,6 +526,8 @@ frontend/                        runs in the browser
     waiting-list.tsx             shown to reception
     connect-whatsapp.tsx
     reminders-button.tsx
+    appointment-dialog.tsx       reception books, moves, cancels
+    closures.tsx                 leave and holidays
     reset-button.tsx
     status-badge.tsx
   api.ts                         all requests to the backend
@@ -522,6 +538,8 @@ backend/                         runs on the server only
     reception-appointments.ts  reception-history.ts
     reception-day.ts  reception-reset.ts
     reception-waitlist.ts  reception-reminders.ts
+    reception-changes.ts  reception-patients.ts
+    reception-slots.ts  reception-closures.ts
     waitlist.ts  whatsapp-link.ts  whatsapp-webhook.ts
   auth/
     session.ts                   login, signed cookie, role checks
@@ -531,6 +549,7 @@ backend/                         runs on the server only
     engine.ts                    propose, confirm, decline
     clinic-date.ts               the only reader of CLINIC_TODAY
     waitlist.ts                  who is waiting for which time
+    staff.ts                     changes by reception, leave, holidays
   chat/
     handler.ts                   connects AI, engine and replies
     replies.ts                   English and Roman Urdu text
@@ -630,4 +649,4 @@ If time runs short, drop [O] first, then [S]. Never drop the confirmation step o
 - **What stops double booking?** A unique database index, even when two people confirm together.
 - **What happens if the AI fails?** We try two backup models, then a basic local parser. Nothing is saved without confirmation.
 - **How is patient data protected?** Queries use the session user, and the AI never receives other patients' data.
-- **What would we build next?** WhatsApp with an approved business number, automatic reminders, booking by reception for walk-in patients, doctor leave, family accounts and multiple clinics.
+- **What would we build next?** WhatsApp with an approved business number, automatic reminders, family accounts and multiple clinics.

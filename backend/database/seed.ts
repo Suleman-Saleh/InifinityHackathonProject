@@ -36,6 +36,9 @@ async function restoreAppointments(q: Queryable) {
     DELETE FROM change_log;
     DELETE FROM proposals;
     DELETE FROM appointments;
+    DELETE FROM closures;
+    DELETE FROM walk_ins;
+    DELETE FROM users WHERE id LIKE 'walkin-%';
   `)
   for (const a of SEED_APPOINTMENTS) {
     await q.query(

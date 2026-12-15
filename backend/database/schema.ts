@@ -129,4 +129,20 @@ CREATE TABLE IF NOT EXISTS waitlist (
   created_at     timestamptz NOT NULL DEFAULT now(),
   UNIQUE (patient_id, doctor_id, start_at)
 );
+
+-- Patients added by reception. They have a users row, but cannot log in.
+CREATE TABLE IF NOT EXISTS walk_ins (
+  user_id text PRIMARY KEY REFERENCES users(id),
+  phone   text
+);
+
+-- Doctor leave and clinic holidays. Both dates are included.
+CREATE TABLE IF NOT EXISTS closures (
+  id        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  doctor_id text REFERENCES doctors(id),          -- NULL = the whole clinic
+  from_date date NOT NULL,
+  to_date   date NOT NULL,
+  reason    text,
+  CHECK (to_date >= from_date)
+);
 `
