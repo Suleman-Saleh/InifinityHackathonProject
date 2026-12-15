@@ -1,31 +1,85 @@
-# ShifaCare AI Clinic Booking Assistant
+<img src="public/logo.svg" alt="ShifaCare Family Clinic" width="320">
 
-Patients book, move and cancel clinic appointments by chatting in plain language. The backend checks the real schedule, and nothing changes until the patient confirms.
+# AI Clinic Booking Assistant
 
-**Team:** Muhammad Ali, Muhammad Suleman
+Patients book, move and cancel clinic appointments by chatting in English or Roman Urdu. The AI understands the request, the backend checks the real schedule, and nothing changes until the patient confirms.
 
-**Status:** the backend and all screens are built and tested locally. The live link is next.
+Built for Infinity Hack '26, 15 December 2026.
 
-## Run it
+| | |
+|---|---|
+| **Live app** | _To be added_ |
+| **Demo video** | _To be added_ |
+| **Team name** | _To be added_ |
+| **Members** | Muhammad Ali, Muhammad Suleman |
 
-Requires Node.js 22 or newer.
+## Try it
 
-```bash
-npm install
-cp .env.example .env.local
-npm run db:check   # create the database and print the demo data
-npm test           # run all tests, no AI key needed
-npm run ai:check   # test 16 real messages with Groq, uses daily quota
-npm run dev        # start the app at http://localhost:3000
-```
+Every account uses the password `Demo123!`. The login screen also has one-click buttons for reception and the patients.
 
-With `DATABASE_URL` empty, a local PostgreSQL database is created in `.data/`. To use Neon or Supabase, put its pooled connection string in `.env.local`. Tables and demo data are created on first use.
+| Email | Role | Starting appointment |
+|---|---|---|
+| `reception@shifacare.example` | Reception (admin) | |
+| `bilal@shifacare.example` | Patient | Dr. Nadia, Thu 17 Dec, 11:00 |
+| `usama@shifacare.example` | Patient | Dr. Kashif, Wed 16 Dec, 16:00 |
+| `rabia@shifacare.example` | Patient | Dr. Amna, Thu 17 Dec, 11:00 |
+| `hira@shifacare.example` | Patient | None |
+| `nadia@`, `kashif@`, `amna@shifacare.example` | Doctor (read-only) | |
 
-Stop `npm run dev` before running `npm run db:check` on the local database, because only one program can open it at a time.
+The app treats now as **Tuesday 15 December 2026, 09:00** in Karachi.
 
-For real AI answers, put your Groq key in `.env.local` as `GROQ_API_KEYS`. Without a key, the chat uses its basic local parser.
+1. Log in as reception and press **Reset demo data**.
+2. As Bilal, type: *I'm busy the day after tomorrow, please move my appointment to Friday, same time*. Check the card, then press **Confirm**.
+3. As reception, see the new time and the change history.
+4. As Hira, type: *Book Dr. Nadia on Friday at 11*. The slot is refused and free times are offered.
 
-## Folders
+Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist on Tuesday at 4* as Hira.
+
+## Features
+
+**Patients**
+- Book, move or cancel in normal language, with follow-ups such as "11:30 is fine" or "No, leave it"
+- Progress messages that name the real doctor and date being checked
+- A confirmation card with the old and new times before every change
+- Buttons for free times when a slot is taken, the clinic is closed or the doctor is off
+- Replies in Roman Urdu to Roman Urdu messages
+- A My appointments panel that updates after each change
+
+**Reception**
+- All appointments, with doctor and date filters
+- Change history, such as "Rescheduled from Thu 17 Dec 11:00 to Fri 18 Dec 11:00 by patient"
+- A day view of free and booked slots
+- Automatic refresh every 5 seconds, and a reset button for the demo data
+
+**Safety**
+- Emergency messages are told to call 1122, and nothing is booked
+- No diagnosis, medicine names or doses
+- Patients can see only their own appointments
+
+## How it works
+
+1. The patient sends a message.
+2. Groq turns it into JSON: the intent, doctor, date and time. It cannot access the database.
+3. The backend checks the clinic rules and free slots, then saves a **proposal**. The appointment has not changed.
+4. The patient confirms. The backend checks everything again and saves the change in one database transaction.
+
+| Question | Answer |
+|---|---|
+| What stops double booking? | A unique database index on doctor and start time for booked appointments. If two patients confirm together, only one succeeds. |
+| Can the AI change an appointment? | No. Only a clear yes or the Confirm button can, and code handles both. |
+| What if Groq fails? | The app tries other keys and models, then a basic local parser. If that cannot understand the message, it says so and changes nothing. |
+| How is patient data protected? | The patient's identity comes from the login session, and the AI is never sent another patient's data. |
+
+More detail is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Stack
+
+| Part | Technology |
+|---|---|
+| Frontend and API | Next.js 16, React 19, TypeScript, Tailwind CSS |
+| Database | PostgreSQL. PGlite is used for local work and tests |
+| AI | Groq: `openai/gpt-oss-120b`, with `qwen/qwen3.8-27b` and `openai/gpt-oss-20b` as backups |
+| Validation and tests | Zod, Vitest |
 
 | Folder | Contains |
 |---|---|
@@ -34,9 +88,57 @@ For real AI answers, put your Groq key in `.env.local` as `GROQ_API_KEYS`. Witho
 | `shared/` | Types and date helpers used by both |
 | `app/` | Short files that connect web addresses to the other folders |
 
-## Documents
+## Set up and run
 
-- [REQUIREMENTS.md](REQUIREMENTS.md): what we must build
-- [ARCHITECTURE.md](ARCHITECTURE.md): how it works
-- [WORK_SPLIT.md](WORK_SPLIT.md): who builds what
-- [frontend/README.md](frontend/README.md): screens to build and the API they use
+Requires Node.js 22 or newer.
+
+```bash
+git clone https://github.com/Suleman-Saleh/InifinityHackathonProject.git
+cd InifinityHackathonProject
+npm install
+cp .env.example .env.local   # then fill in the values below
+npm run dev                  # http://localhost:3000
+```
+
+Tables and demo data are created automatically on first use.
+
+### Environment variables
+
+| Name | Purpose |
+|---|---|
+| `CLINIC_TODAY` | The clinic's date, `2026-12-15`. The only place it is set |
+| `DATABASE_URL` | PostgreSQL connection string. Leave empty locally to use a database in `.data/`. Required on Vercel |
+| `SESSION_SECRET` | Signs login sessions. At least 32 characters. Create one with `openssl rand -hex 32` |
+| `GROQ_API_KEYS` | One or more Groq keys, separated by commas. Without one, the basic local parser is used |
+| `GROQ_MODELS` | Groq models in the order to try them |
+
+Real values belong in `.env.local` or the hosting settings, never in this repository.
+
+### Commands
+
+| Command | Purpose |
+|---|---|
+| `npm test` | Run all tests. No AI key needed |
+| `npm run build` | Create the production build |
+| `npm run db:check` | Print the accounts and appointments in the database |
+| `npm run ai:check` | Send 16 real messages to Groq. Uses the daily quota |
+
+With the local database, stop `npm run dev` before running `npm run db:check`, because only one program can open it at a time.
+
+## Known limitations
+
+- **AI quota:** Groq's free plan limits requests per minute and per day. When it runs out, the local parser handles only simple requests.
+- **Fixed clinic time:** the date can be changed in one setting, but the time always stays at 09:00.
+- **Demo accounts only:** there is no signup or password change, and the demo password is public.
+- **One open request:** a new booking request replaces the patient's unconfirmed one.
+- **Reception is view-only:** staff can filter and reset, but cannot edit an appointment.
+- **Patient screen:** changes made on another device appear in My appointments only after a page reload.
+- **Login protection:** failed login attempts are counted per server, so this is a basic limit.
+- **No reminders:** the app does not send email, SMS or WhatsApp messages.
+
+## Project documents
+
+- [REQUIREMENTS.md](REQUIREMENTS.md): what we set out to build
+- [ARCHITECTURE.md](ARCHITECTURE.md): design decisions and database
+- [WORK_SPLIT.md](WORK_SPLIT.md): who did what
+- [frontend/README.md](frontend/README.md): screens and the API they use
