@@ -1,4 +1,4 @@
-import { setupDatabase } from './seed'
+import { setupDatabase } from '@/backend/database/seed'
 
 export interface Queryable {
   /** Always pass values through params ($1, $2), never inside the SQL text. */

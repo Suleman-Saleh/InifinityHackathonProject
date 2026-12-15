@@ -7,9 +7,11 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
-    "db:check": "tsx --env-file-if-exists=.env.local scripts/db-check.ts"
+    "db:check": "tsx --env-file-if-exists=.env.local backend/scripts/db-check.ts",
+    "ai:check": "tsx --env-file-if-exists=.env.local backend/scripts/ai-check.ts"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
     "next": "16.5.1",
     "pg": "^8.23.1",
     "react": "19.3.1",

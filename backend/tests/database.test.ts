@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { openLocal, type Database } from '../lib/db'
-import { verifyPassword } from '../lib/password'
-import { resetDemoData, setupDatabase } from '../lib/seed'
+import { openLocal, type Database } from '@/backend/database/db'
+import { verifyPassword } from '@/backend/auth/password'
+import { resetDemoData, setupDatabase } from '@/backend/database/seed'
 
 let db: Database
 

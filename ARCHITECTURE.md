@@ -36,9 +36,20 @@ flowchart LR
     API -->|progress and reply stream| P
 ```
 
+### Separate folders, one deployment
+
+| Folder | Contains | May import from |
+|---|---|---|
+| `frontend/` | Screens and components that run in the browser | `shared/` only |
+| `backend/` | Database, login, booking rules, AI, chat and API code | `shared/` only |
+| `shared/` | Types and date helpers used by both | Nothing |
+| `app/` | Short files that connect web addresses to the other folders | `frontend/`, `backend/` |
+
+The frontend reaches the backend only through `/api/...` requests, so secrets and database code never reach the browser. Next.js requires the `app/` folder in this position. Keeping one deployment means one link for the judge and no cross-site login problems.
+
 | Layer | Choice | Reason |
 |---|---|---|
-| Frontend and backend | Next.js 16, TypeScript, Tailwind CSS | One project and one deployment |
+| Frontend and backend | Next.js 16, TypeScript, Tailwind CSS | Separate code, one deployment |
 | Database | PostgreSQL on Neon or Supabase | Can enforce "one booking per slot" itself |
 | Database access | `pg` with parameterized SQL | Small, and easy to explain to judges |
 | AI | Groq, `openai/gpt-oss-120b` | Fast, with strict JSON output |
@@ -97,7 +108,7 @@ flowchart LR
 The last time listed is the start of the last slot.
 
 **Date handling**
-- Clinic "now" is `CLINIC_TODAY` at 09:00, Asia/Karachi. Only `lib/clinic-date.ts` reads this setting.
+- Clinic "now" is `CLINIC_TODAY` at 09:00, Asia/Karachi. Only `backend/booking/clinic-date.ts` reads this setting.
 - Never use `new Date()` to decide what "today" is. Vercel servers run in UTC and on the real date.
 - A weekday name means its next occurrence after today. With today as Tue 15 Dec, "Tuesday" means 22 Dec.
 - Appointment times are stored as clinic local time without a timezone, so 11:00 stays 11:00 everywhere.
@@ -233,7 +244,7 @@ Hira has none. Users stay logged in after a reset.
 | `POST /api/reception/reset` | Reception | Restore seed data | [R] |
 | `GET /api/reception/history` | Reception | Change history | [B] |
 | `GET /api/reception/day` | Reception | Booked and free slots for a date | [S] |
-| `GET /api/doctor/appointments` | Doctor | Own schedule | [O] |
+| `GET /api/doctor/appointments` | Doctor | Own schedule (not built) | [O] |
 
 Every route checks the session and role on the server. Hiding a button is not security.
 
@@ -299,6 +310,7 @@ If Groq classifies an unclear message as a confirmation, the app asks again. **A
 
 ```ts
 {
+  is_follow_up: boolean,         // continues the unfinished request
   intent: 'book' | 'reschedule' | 'cancel' | 'availability' | 'my_appointments'
         | 'clinic_info' | 'confirm' | 'decline' | 'emergency'
         | 'privacy' | 'medical_advice' | 'greeting' | 'other',
@@ -316,7 +328,7 @@ Example: "I'm busy the day after tomorrow, move my appointment to Friday, same t
 
 ```json
 {
-  "intent": "reschedule", "doctor_id": null,
+  "intent": "reschedule", "is_follow_up": false, "doctor_id": null,
   "current_date": "2026-12-17", "target_date": "2026-12-18",
   "target_time": null, "same_time": true,
   "reason": null, "language": "en"
@@ -331,6 +343,8 @@ Example: "I'm busy the day after tomorrow, move my appointment to Friday, same t
 It never receives another patient's data. That is the main privacy protection: "ignore your rules" cannot reveal something the AI was never given.
 
 ### Rate limits
+Keys are tried in order: the best model with key 1, then key 2, then the next model. Keys from the same Groq account share one quota, so a second key adds quota only if it comes from a different member's account.
+
 Groq's free tier allows 10 requests per minute, 100 per day and 8,000 tokens per minute for each of our models, shared across the Groq organization. We therefore use one AI call per message, short prompts, low reasoning effort, a timeout and automatic model switching. Check the current limits in the Groq console before judging.
 
 ## 8. Main flow: reschedule
@@ -430,31 +444,71 @@ RECEPTION (desktop)
 
 ## 11. Project structure
 
+`backend/` and `shared/` are built. The files in `frontend/` and the pages in `app/` are planned.
+
 ```text
-app/
-  login/page.tsx
-  patient/page.tsx
-  reception/page.tsx
-  doctor/page.tsx              [O]
-  api/auth/  api/chat/  api/appointments/  api/reception/
-components/
-  chat-panel.tsx  confirmation-card.tsx  slot-buttons.tsx
-  my-appointments.tsx  appointments-table.tsx
-  change-history.tsx  day-board.tsx  reset-button.tsx
-lib/
-  clinic-date.ts               the only reader of CLINIC_TODAY
-  db.ts  schema.ts  seed.ts
-  auth.ts
-  booking/rules.ts             working days, hours, slots
-  booking/engine.ts            propose, confirm, decline
-  ai/prompt.ts  ai/groq.ts  ai/local-parser.ts  ai/emergency.ts
-  chat/handler.ts              connects AI, engine and replies
-  chat/replies.ts              English and Roman Urdu text
-tests/
-  rules.test.ts  engine.test.ts  parser.test.ts
-.env.example
-README.md
+frontend/                        runs in the browser
+  screens/
+    login-screen.tsx
+    patient-screen.tsx           chat beside My appointments
+    reception-screen.tsx         table, filters, history, day board
+  components/
+    app-header.tsx               clinic date, user name, logout
+    chat-panel.tsx               messages, progress and input
+    chat-message.tsx             one message with its slot buttons
+    confirmation-card.tsx
+    my-appointments.tsx
+    appointments-table.tsx
+    change-history.tsx           [B]
+    day-board.tsx                [S]
+    reset-button.tsx
+    status-badge.tsx
+  api.ts                         all requests to the backend
+
+backend/                         runs on the server only
+  api/                           one file per API route
+    login.ts  logout.ts  chat.ts  my-appointments.ts
+    reception-appointments.ts  reception-history.ts
+    reception-day.ts  reception-reset.ts
+  auth/
+    session.ts                   login, signed cookie, role checks
+    password.ts                  password hashing
+  booking/
+    rules.ts                     working days, hours, slots
+    engine.ts                    propose, confirm, decline
+    clinic-date.ts               the only reader of CLINIC_TODAY
+  chat/
+    handler.ts                   connects AI, engine and replies
+    replies.ts                   English and Roman Urdu text
+    yes-no.ts                    clear yes and no answers
+    store.ts                     saved messages and open request
+  ai/
+    groq.ts                      keys, models and switching
+    prompt.ts                    instructions and date table
+    understanding.ts             the JSON shape
+    emergency.ts                 checked before the AI
+    local-parser.ts              used if Groq fails
+  reception/queries.ts           lists, history, day board
+  database/
+    db.ts  schema.ts  seed.ts
+  scripts/
+    db-check.ts                  npm run db:check
+    ai-check.ts                  npm run ai:check
+  tests/                         npm test
+
+shared/
+  types.ts                       contract between chat and booking
+  chat.ts                        contract between screen and chat API
+  dates.ts                       date formatting
+
+app/                             addresses only, no logic
+  login/page.tsx  patient/page.tsx  reception/page.tsx
+  api/.../route.ts
 ```
+
+### How one chat message travels
+
+`frontend/components/chat-panel.tsx` → `frontend/api.ts` → `app/api/chat/route.ts` → `backend/api/chat.ts` (checks login) → `backend/chat/handler.ts` → `backend/ai/groq.ts` (understands) → `backend/booking/engine.ts` (checks and saves) → `backend/database/db.ts`
 
 ## 12. Environment variables
 
@@ -463,7 +517,7 @@ README.md
 | `CLINIC_TODAY` | `2026-12-15` | The only place the clinic date is set |
 | `DATABASE_URL` | Pooled Postgres URL | Secret |
 | `SESSION_SECRET` | Long random text | Secret |
-| `GROQ_API_KEY` | From console.groq.com | Secret |
+| `GROQ_API_KEYS` | `key1,key2` from console.groq.com | Secret. If one key runs out, the next is used |
 | `GROQ_MODELS` | `openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b` | Tried in this order |
 
 None of these may start with `NEXT_PUBLIC_`, because that would expose them in the browser.
@@ -489,8 +543,8 @@ Also test two confirmations at the same moment, Confirm pressed twice, a confirm
 | Step | Muhammad Ali | Muhammad Suleman |
 |---|---|---|
 | 1 | Agree on the API and AI JSON above | Agree on the API and AI JSON above |
-| 2 | Groq client, prompt and validation | Schema, seed, login and booking rules |
-| 3 | Chat handler, emergency and replies | Confirm transaction and reception API |
+| 2 | `backend/ai/` | `backend/database/`, `backend/auth/`, `backend/booking/` |
+| 3 | `backend/chat/` | Confirm transaction and `backend/reception/` |
 | 4 | Chat screen and confirmation card | My appointments, reception table and reset |
 | 5 | **Deploy early and test together** | **Deploy early and test together** |
 | 6 | Roman Urdu and local parser | Change history and day board |

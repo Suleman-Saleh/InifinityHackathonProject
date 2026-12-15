@@ -1,6 +1,6 @@
-import type { Database, Queryable } from './db'
-import { hashPassword } from './password'
-import { SCHEMA_SQL } from './schema'
+import type { Database, Queryable } from '@/backend/database/db'
+import { hashPassword } from '@/backend/auth/password'
+import { SCHEMA_SQL } from '@/backend/database/schema'
 
 const DEMO_PASSWORD = 'Demo123!' // fixed by the challenge pack, not a secret
 

@@ -1,5 +1,5 @@
 // npm run db:check - creates the database if needed and prints what is in it.
-import { getDb } from '../lib/db'
+import { getDb } from '@/backend/database/db'
 
 async function main() {
   const db = await getDb()
