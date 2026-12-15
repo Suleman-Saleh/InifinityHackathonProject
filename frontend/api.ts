@@ -43,6 +43,10 @@ export async function apiPost<T>(path: string, body: unknown = {}): Promise<T> {
   return response.json()
 }
 
+export async function apiDelete(path: string): Promise<void> {
+  await request(path, { method: 'DELETE' })
+}
+
 export const loadChat = async () => (await apiGet<{ messages: ChatMessage[] }>('/api/chat')).messages
 
 /** Sends a message or button press and yields each event as the backend reports it. */

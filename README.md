@@ -125,6 +125,19 @@ Real values belong in `.env.local` or the hosting settings, never in this reposi
 
 With the local database, stop `npm run dev` before running `npm run db:check`, because only one program can open it at a time.
 
+## WhatsApp (optional)
+
+Patients can book, move and cancel on WhatsApp, and reception can send reminders. Messages use the same assistant and booking rules as the website.
+
+1. Create a [Twilio](https://console.twilio.com) account and open **Messaging > Try it out > Send a WhatsApp message**.
+2. Under **Sandbox settings**, set **When a message comes in** to `https://YOUR-APP/api/whatsapp` with method `POST`.
+3. Fill in `APP_URL` and the `TWILIO_...` values from `.env.example`, then redeploy.
+4. Log in as a patient, press **Connect WhatsApp** and send the code shown.
+
+Each request is checked against Twilio's signature, and a phone sees appointments only after sending a one-time code from a logged-in account.
+
+Twilio's free number is for testing. Real patients need an approved WhatsApp Business number, and reminders sent more than 24 hours after a patient's last message need a template approved by WhatsApp.
+
 ## Known limitations
 
 - **AI quota:** Groq's free plan limits requests per minute and per day. When it runs out, the local parser handles only simple requests.
@@ -133,7 +146,8 @@ With the local database, stop `npm run dev` before running `npm run db:check`, b
 - **One open request:** a new booking request replaces the patient's unconfirmed one.
 - **Reception is view-only:** staff can filter and reset, but cannot edit an appointment.
 - **Login protection:** failed login attempts are counted per server, so this is a basic limit.
-- **No reminders:** the app does not send email, SMS or WhatsApp messages.
+- **WhatsApp is optional:** it is hidden until a Twilio account is set up.
+- **Reminders are sent by reception:** a button sends them for today and tomorrow. There is no automatic schedule, because the demo date is fixed.
 
 ## Project documents
 

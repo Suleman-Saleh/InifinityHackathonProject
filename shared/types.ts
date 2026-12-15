@@ -41,3 +41,6 @@ export type Proposal = {
 export type Result<T> =
   | { ok: true; data: T }
   | { ok: false; problem: Problem; alternatives: Slot[] }
+
+/** What happened when reception sent WhatsApp reminders. */
+export type ReminderResult = { sent: number; failed: number; notConnected: number }

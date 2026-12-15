@@ -88,4 +88,32 @@ CREATE TABLE IF NOT EXISTS change_log (
   changed_by     text NOT NULL REFERENCES users(id),
   created_at     timestamptz NOT NULL DEFAULT now()
 );
+
+-- Which patient uses which WhatsApp number. One number per patient.
+CREATE TABLE IF NOT EXISTS whatsapp_links (
+  phone      text PRIMARY KEY,          -- "+923001234567"
+  user_id    text NOT NULL UNIQUE REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- One-time codes that prove a number belongs to a logged-in patient.
+CREATE TABLE IF NOT EXISTS whatsapp_codes (
+  user_id    text PRIMARY KEY REFERENCES users(id),
+  code       text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL
+);
+
+-- Twilio can deliver the same message twice. Each id is handled once.
+CREATE TABLE IF NOT EXISTS whatsapp_received (
+  id         text PRIMARY KEY,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- One reminder per appointment time. A moved appointment gets a new one.
+CREATE TABLE IF NOT EXISTS reminders (
+  appointment_id uuid NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+  start_at       timestamp NOT NULL,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (appointment_id, start_at)
+);
 `

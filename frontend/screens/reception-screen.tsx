@@ -5,6 +5,7 @@ import { AppHeader } from '@/frontend/components/app-header'
 import { AppointmentsTable } from '@/frontend/components/appointments-table'
 import { ChangeHistory } from '@/frontend/components/change-history'
 import { DayBoard } from '@/frontend/components/day-board'
+import { RemindersButton } from '@/frontend/components/reminders-button'
 import { ResetButton } from '@/frontend/components/reset-button'
 import type { DoctorDay, HistoryEntry, ReceptionAppointment } from '@/frontend/reception-types'
 import { apiGet, errorText } from '@/frontend/api'
@@ -18,10 +19,11 @@ type Props = {
   name: string
   clinicDate: string
   doctors: { id: string; name: string }[]
+  whatsApp: boolean
 }
 type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; board: DoctorDay[] }
 
-export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
+export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) {
   const [doctor, setDoctor] = useState('')
   const [date, setDate] = useState('')
   const [boardDate, setBoardDate] = useState(clinicDate)
@@ -68,7 +70,10 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Reception</h1>
-          <ResetButton onReset={load} />
+          <div className="flex flex-wrap items-center gap-3">
+            {whatsApp && <RemindersButton />}
+            <ResetButton onReset={load} />
+          </div>
         </div>
         {error && (
           <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
