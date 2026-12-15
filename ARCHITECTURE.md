@@ -125,6 +125,7 @@ The last time listed is the start of the last slot.
 4. Time is inside working hours and on a 30-minute slot
 5. Doctor's slot is free
 6. Patient has no other appointment at that time
+7. No other patient is confirming that slot right now (see section 6)
 
 ## 5. Database
 
@@ -311,6 +312,13 @@ Button presses do not call the AI. The server validates every picked slot again,
 | `declineProposal(patientId, proposalId)` | Closes the proposal only |
 | `resetDemoData()` | Yes, reception only |
 
+### Holding a time while a patient confirms
+- An open confirmation card holds its time for 2 minutes. Other patients do not see that time as free, and asking for it offers the nearest alternatives and a button to check again.
+- The hold ends when the patient says no, asks for something else, or 2 minutes pass. It needs no timer, because the age of the proposal is checked on each request.
+- A late Confirm still works if nobody else has booked or is confirming that time.
+- If two patients ask at the same moment, a database lock on that doctor and time lets only one get the card.
+- The hold is a convenience. The unique index is still what prevents double booking.
+
 ### How confirmation stays safe
 Inside one database transaction, `confirmProposal`:
 1. Locks the proposal and checks that it is `PENDING` and belongs to this patient.
@@ -400,7 +408,7 @@ sequenceDiagram
 2. Another patient cancels or moves. After that change is saved, everyone waiting for the time gets a chat message, and a WhatsApp message if connected.
 3. A patient presses **Take this time** and sees the normal confirmation card. The first to confirm gets it, and the others stay on the list.
 
-The time is not held for anyone, so nobody can block it by not answering. The unique index still prevents double booking. If an older card is open when an offer arrives, "yes" answers the offer and never confirms the older card.
+The time is held only while a patient has the confirmation card open, for up to 2 minutes, so nobody can block it by not answering. The unique index still prevents double booking. If an older card is open when an offer arrives, "yes" answers the offer and never confirms the older card.
 
 ### WhatsApp
 - Messages go through the same chat code, so every booking rule applies. Choices become a numbered list, and Confirm becomes "reply YES".

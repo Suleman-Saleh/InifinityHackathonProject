@@ -2,10 +2,14 @@ import { clinicNow } from '@/backend/booking/clinic-date'
 import { getDb, type Queryable } from '@/backend/database/db'
 import { addDays, dateOf, timeOf, toMinutes } from '@/shared/dates'
 import type { Appointment, ChangeRequest, DoctorId, Problem, Proposal, Result, Slot } from '@/shared/types'
-import { checkRules, slotsOn, type Doctor } from '@/backend/booking/rules'
+import { checkRules, HOLD_MINUTES, slotsOn, type Doctor } from '@/backend/booking/rules'
 
 const START = `'YYYY-MM-DD"T"HH24:MI'`
 const SEARCH_DAYS = 28
+
+// A patient who is looking at a confirmation card holds that time for a short
+// while. It ends by itself, so nobody can block a time by walking away.
+const IS_HELD = `status = 'PENDING' AND created_at > now() - interval '${HOLD_MINUTES} minutes'`
 
 /** Thrown inside a transaction to cancel it and report why. */
 class BookingProblem extends Error {
@@ -48,11 +52,16 @@ type Exclude = { patientId?: string; appointmentId?: string }
 /** Free slots for one doctor across a range of dates. */
 async function freeSlots(doctor: Doctor, from: string, days: number, exclude: Exclude = {}): Promise<Slot[]> {
   const db = await getDb()
-  // Busy: the doctor's bookings, plus this patient's own other bookings.
+  // Busy: the doctor's bookings, this patient's own other bookings, and times
+  // that another patient is confirming right now.
   const { rows } = await db.query<{ start: string }>(
     `SELECT to_char(start_at, ${START}) AS start FROM appointments
      WHERE status = 'BOOKED' AND start_at >= $1::timestamp AND start_at < $2::timestamp
-       AND (doctor_id = $3 OR (patient_id = $4 AND id IS DISTINCT FROM $5::uuid))`,
+       AND (doctor_id = $3 OR (patient_id = $4 AND id IS DISTINCT FROM $5::uuid))
+     UNION
+     SELECT to_char(new_start, ${START}) FROM proposals
+     WHERE ${IS_HELD} AND doctor_id = $3 AND patient_id IS DISTINCT FROM $4
+       AND new_start >= $1::timestamp AND new_start < $2::timestamp`,
     [from, addDays(from, days), doctor.id, exclude.patientId ?? null, exclude.appointmentId ?? null],
   )
   const busy = new Set(rows.map((r) => r.start))
@@ -99,7 +108,7 @@ async function findOwnAppointment(q: Queryable, patientId: string, id: string) {
   return rows[0]
 }
 
-/** All checks for one slot: clinic rules, then doctor and patient bookings. */
+/** All checks for one slot: clinic rules, bookings, then other patients' holds. */
 async function checkSlot(q: Queryable, doctor: Doctor, start: string, patientId: string, movingId: string | null) {
   const broken = checkRules(doctor, start, clinicNow())
   if (broken) throw new BookingProblem(broken)
@@ -111,6 +120,12 @@ async function checkSlot(q: Queryable, doctor: Doctor, start: string, patientId:
   )
   if (rows.some((r) => r.doctorId === doctor.id)) throw new BookingProblem('SLOT_TAKEN')
   if (rows.length > 0) throw new BookingProblem('PATIENT_BUSY')
+  const held = await q.query(
+    `SELECT id FROM proposals
+     WHERE ${IS_HELD} AND doctor_id = $1 AND new_start = $2::timestamp AND patient_id <> $3 LIMIT 1`,
+    [doctor.id, start, patientId],
+  )
+  if (held.rows.length > 0) throw new BookingProblem('SLOT_HELD')
 }
 
 export async function proposeChange(patientId: string, request: ChangeRequest): Promise<Result<Proposal>> {
@@ -125,7 +140,12 @@ export async function proposeChange(patientId: string, request: ChangeRequest): 
       const current = appointmentId ? await findOwnAppointment(q, patientId, appointmentId) : null
       const doctor = await getDoctor(current?.doctorId ?? doctorId!, q)
       doctorId = doctor.id
-      if (newStart) await checkSlot(q, doctor, newStart, patientId, appointmentId)
+      if (newStart) {
+        // If two patients ask at the same moment, the second waits here and then
+        // sees the first one's hold.
+        await q.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [doctor.id, newStart])
+        await checkSlot(q, doctor, newStart, patientId, appointmentId)
+      }
 
       await q.query(`UPDATE proposals SET status = 'REPLACED' WHERE patient_id = $1 AND status = 'PENDING'`, [patientId])
       const { rows } = await q.query<{ id: string }>(

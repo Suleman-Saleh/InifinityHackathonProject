@@ -3,6 +3,9 @@ import type { DoctorId, Problem } from '@/shared/types'
 
 export const SLOT_MINUTES = 30
 
+/** How long an open confirmation card keeps its time away from other patients. */
+export const HOLD_MINUTES = 2
+
 export type Doctor = {
   id: DoctorId
   name: string

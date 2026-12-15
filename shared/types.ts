@@ -26,6 +26,7 @@ export type Problem =
   | 'OUTSIDE_HOURS'
   | 'INVALID_SLOT'
   | 'SLOT_TAKEN'
+  | 'SLOT_HELD'
   | 'PATIENT_BUSY'
   | 'NOT_FOUND'
   | 'NO_LONGER_PENDING'

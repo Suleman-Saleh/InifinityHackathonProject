@@ -70,6 +70,7 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 | Question | Answer |
 |---|---|
 | What stops double booking? | A unique database index on doctor and start time for booked appointments. If two patients confirm together, only one succeeds. |
+| What if two patients want the same free time? | The first one to see a confirmation card holds it for 2 minutes. Others are offered different times and can check it again. |
 | Can the AI change an appointment? | No. Only a clear yes or the Confirm button can, and code handles both. |
 | What if Groq fails? | The app tries other keys and models, then a basic local parser. If that cannot understand the message, it says so and changes nothing. |
 | How is patient data protected? | The patient's identity comes from the login session, and the AI is never sent another patient's data. |
@@ -151,7 +152,7 @@ Twilio's free number is for testing. Real patients need an approved WhatsApp Bus
 - **One open request:** a new booking request replaces the patient's unconfirmed one.
 - **Reception is view-only:** staff can filter and reset, but cannot edit an appointment.
 - **Login protection:** failed login attempts are counted per server, so this is a basic limit.
-- **Waiting list:** a patient waits for one exact time, not for any time that day. The free time is not held for anyone.
+- **Waiting list:** a patient waits for one exact time, not for any time that day. When it becomes free, it is held only once a patient presses **Take this time**.
 - **WhatsApp is optional:** it is hidden until a Twilio account is set up.
 - **Reminders are sent by reception:** a button sends them for today and tomorrow. There is no automatic schedule, because the demo date is fixed.
 

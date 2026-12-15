@@ -1,4 +1,4 @@
-import type { Doctor } from '@/backend/booking/rules'
+import { HOLD_MINUTES, type Doctor } from '@/backend/booking/rules'
 import type { Language } from '@/backend/ai/understanding'
 import { addDays, dateOf, longDate, shortDate, timeOf, weekdayName } from '@/shared/dates'
 import type { Appointment, Problem, Proposal, Slot } from '@/shared/types'
@@ -30,9 +30,9 @@ const en = {
 
   proposal: (p: Proposal) =>
     p.action === 'BOOK'
-      ? `${timeOf(p.newStart!)} on ${longDate(dateOf(p.newStart!))} is free with ${p.doctorName}. Shall I book it?`
+      ? `${timeOf(p.newStart!)} on ${longDate(dateOf(p.newStart!))} is free with ${p.doctorName}, and I am holding it for you for ${HOLD_MINUTES} minutes. Shall I book it?`
       : p.action === 'RESCHEDULE'
-        ? `${timeOf(p.newStart!)} on ${longDate(dateOf(p.newStart!))} is free with ${p.doctorName}. Move your appointment from ${when(p.oldStart!)} to ${when(p.newStart!)}?`
+        ? `${timeOf(p.newStart!)} on ${longDate(dateOf(p.newStart!))} is free with ${p.doctorName}, and I am holding it for you for ${HOLD_MINUTES} minutes. Move your appointment from ${when(p.oldStart!)} to ${when(p.newStart!)}?`
         : `Do you want to cancel your appointment with ${p.doctorName} on ${when(p.oldStart!)}?`,
   success: (action: Proposal['action'], a: Appointment) =>
     action === 'BOOK'
@@ -49,6 +49,7 @@ const en = {
     const date = dateOf(start)
     switch (problem) {
       case 'SLOT_TAKEN': return `Sorry, ${when(start)} with ${doctor.name} is already booked. I have not booked anything.`
+      case 'SLOT_HELD': return `Another patient is confirming ${when(start)} with ${doctor.name} right now, so I have not booked it. If they do not take it, it will be free again within ${HOLD_MINUTES} minutes.`
       case 'PATIENT_BUSY': return `You already have another appointment on ${when(start)}, so I have not booked this one.`
       case 'CLINIC_CLOSED': return `${longDate(date)} is a ${weekdayName(date)}, and the clinic is closed on Saturdays and Sundays.`
       case 'DOCTOR_OFF': return `${doctor.name} does not work on ${weekdayName(date)}s. ${shortName(doctor.name)} works on ${dayNames(doctor, 'and')}, ${doctor.opensAt} to ${doctor.closesAt}.`
@@ -76,6 +77,7 @@ const en = {
   medicalAdvice: "I can't give a diagnosis or advise on medicines or doses. A doctor can help you with that. Would you like to book an appointment?",
   clinicInfo: (doctors: Doctor[]) =>
     `The clinic is closed on Saturdays and Sundays. Our doctors:\n${doctors.map((d) => `• ${d.name} (${d.speciality}): ${dayNames(d, 'and')}, ${d.opensAt} to ${d.closesAt}`).join('\n')}`,
+  checkAgain: (start: string) => `Check ${shortDate(dateOf(start))}, ${timeOf(start)} again`,
   waitJoin: (start: string) => `Join the waiting list for ${shortDate(dateOf(start))}, ${timeOf(start)}`,
   waitJoined: (doctor: Doctor, start: string) =>
     `You are on the waiting list for ${doctor.name} on ${when(start)}. If it becomes free, I will message you here. Nothing is booked yet, and you can still choose another time.`,
@@ -103,9 +105,9 @@ const ur: Replies = {
 
   proposal: (p) =>
     p.action === 'BOOK'
-      ? `${p.doctorName} ke saath ${when(p.newStart!)} khali hai. Kya main book kar doon?`
+      ? `${p.doctorName} ke saath ${when(p.newStart!)} khali hai, aur ${HOLD_MINUTES} minute tak aap ke liye rakha hai. Kya main book kar doon?`
       : p.action === 'RESCHEDULE'
-        ? `${p.doctorName} ke saath ${when(p.newStart!)} khali hai. Kya aap ki appointment ${when(p.oldStart!)} se ${when(p.newStart!)} par kar doon?`
+        ? `${p.doctorName} ke saath ${when(p.newStart!)} khali hai, aur ${HOLD_MINUTES} minute tak aap ke liye rakha hai. Kya aap ki appointment ${when(p.oldStart!)} se ${when(p.newStart!)} par kar doon?`
         : `Kya aap ${p.doctorName} ke saath ${when(p.oldStart!)} wali appointment cancel karna chahte hain?`,
   success: (action, a) =>
     action === 'BOOK'
@@ -122,6 +124,7 @@ const ur: Replies = {
     const date = dateOf(start)
     switch (problem) {
       case 'SLOT_TAKEN': return `Maazrat, ${doctor.name} ke saath ${when(start)} pehle se book hai. Maine kuch book nahi kiya.`
+      case 'SLOT_HELD': return `${doctor.name} ke saath ${when(start)} abhi aik aur patient confirm kar raha hai, is liye maine book nahi kiya. Agar unhon ne na liya to ${HOLD_MINUTES} minute mein dobara khali ho jaye ga.`
       case 'PATIENT_BUSY': return `${when(start)} par aap ki pehle se aik aur appointment hai, is liye yeh book nahi ki.`
       case 'CLINIC_CLOSED': return `${longDate(date)} ko clinic band hai. Clinic Saturday aur Sunday ko band hota hai.`
       case 'DOCTOR_OFF': return `${doctor.name} ${weekdayName(date)} ko nahi hote. ${shortName(doctor.name)} ke din: ${dayNames(doctor, 'aur')}, ${doctor.opensAt} se ${doctor.closesAt}.`
@@ -149,6 +152,7 @@ const ur: Replies = {
   medicalAdvice: 'Main bemari ki tashkhees, dawa ya dose nahi bata sakta. Is mein doctor madad kar sakte hain. Kya appointment book karni hai?',
   clinicInfo: (doctors) =>
     `Clinic Saturday aur Sunday ko band hota hai. Hamare doctors:\n${doctors.map((d) => `• ${d.name} (${d.speciality}): ${dayNames(d, 'aur')}, ${d.opensAt} se ${d.closesAt}`).join('\n')}`,
+  checkAgain: (start) => `${shortDate(dateOf(start))}, ${timeOf(start)} dobara check karein`,
   waitJoin: (start) => `${shortDate(dateOf(start))}, ${timeOf(start)} ki waiting list mein shamil hon`,
   waitJoined: (doctor, start) =>
     `Aap ${doctor.name} ke saath ${when(start)} ki waiting list mein hain. Agar yeh waqt khali hua to main yahan message karoon ga. Abhi kuch book nahi hua, aur aap koi aur waqt bhi chun sakte hain.`,
