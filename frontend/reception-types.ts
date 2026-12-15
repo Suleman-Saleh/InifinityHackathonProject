@@ -25,3 +25,5 @@ export type DoctorDay = {
   speciality: string
   slots: { start: string; state: 'free' | 'booked' | 'past'; patientName: string | null }[]
 }
+
+export type WaitingPatient = { id: string; patientName: string; doctorName: string; start: string }

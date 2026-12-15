@@ -40,10 +40,17 @@ type Props = {
   onProblem: (message: string) => void
 }
 
-/** Turns English speech into text. Hidden in browsers that cannot do it. */
+const LANGUAGES = {
+  en: { code: 'en-US', label: 'EN', name: 'English' },
+  ur: { code: 'ur-PK', label: 'اردو', name: 'Urdu' },
+}
+
+/** Turns English or Urdu speech into text. Hidden in browsers that cannot do it. */
 export function VoiceButton({ disabled, onText, onStart, onProblem }: Props) {
   const [supported, setSupported] = useState(false)
   const [listening, setListening] = useState(false)
+  const [language, setLanguage] = useState<keyof typeof LANGUAGES>('en')
+  const other = language === 'en' ? 'ur' : 'en'
   const active = useRef<Recognition | null>(null)
 
   useEffect(() => setSupported(Boolean(findRecognition())), [])
@@ -66,7 +73,7 @@ export function VoiceButton({ disabled, onText, onStart, onProblem }: Props) {
     const Recognition = findRecognition()
     if (!Recognition) return
     const recognition = new Recognition()
-    recognition.lang = 'en-US'
+    recognition.lang = LANGUAGES[language].code
     recognition.interimResults = true
     let answered = false // text or an error has been shown
     recognition.onresult = (event) => {
@@ -99,27 +106,40 @@ export function VoiceButton({ disabled, onText, onStart, onProblem }: Props) {
   }
 
   if (!supported) return null
+  const label = listening ? 'Stop listening' : `Speak your message in ${LANGUAGES[language].name}`
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => (listening ? active.current?.stop() : start())}
-      aria-label={listening ? 'Stop listening' : 'Speak your message in English'}
-      title={listening ? 'Stop listening' : 'Speak your message in English'}
-      className={`flex size-11 shrink-0 items-center justify-center rounded-lg border disabled:opacity-50 ${
-        listening ? 'border-danger bg-danger text-white' : 'border-line text-brand hover:bg-brand-soft'
-      }`}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {listening ? (
-          <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" />
-        ) : (
-          <>
-            <rect x="9" y="3" width="6" height="11" rx="3" />
-            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-          </>
+    <>
+      <button
+        type="button"
+        disabled={disabled || listening}
+        onClick={() => setLanguage(other)}
+        aria-label={`Voice language is ${LANGUAGES[language].name}. Switch to ${LANGUAGES[other].name}`}
+        title={`Voice language: ${LANGUAGES[language].name}. Press to switch to ${LANGUAGES[other].name}`}
+        className="size-11 shrink-0 rounded-lg border border-line text-sm font-semibold text-brand hover:bg-brand-soft disabled:opacity-50"
+      >
+        {LANGUAGES[language].label}
+      </button>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => (listening ? active.current?.stop() : start())}
+        aria-label={label}
+        title={label}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg border disabled:opacity-50 ${
+          listening ? 'border-danger bg-danger text-white' : 'border-line text-brand hover:bg-brand-soft'
+        }`}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {listening ? (
+            <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" />
+          ) : (
+            <>
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </>
         )}
       </svg>
     </button>
+    </>
   )
 }

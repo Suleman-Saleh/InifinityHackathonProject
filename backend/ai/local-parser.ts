@@ -1,6 +1,7 @@
 import { addDays, isValidDate, weekday } from '@/shared/dates'
 import type { DoctorId } from '@/shared/types'
 import type { Language, Understanding } from './understanding'
+import { hasUrduScript, romanizeUrdu } from './urdu-script'
 
 // Basic understanding without AI. Used only when every Groq model fails.
 // Mistakes are safe: the patient still sees and confirms every change.
@@ -18,7 +19,9 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 
 const URDU = /\b(hai|hain|hoon|hun|ka|ki|ko|kar|karo|kardo|karna|karwa\w*|mera|meri|mujhe|mujhay|chahiye|chahye|parson?|kal|aaj|baje|bajay|nahi|nahin|dein|dijiye|waqt|daant|bacha|bache|kya|aur|saath|mein)\b/
 
-export const detectLanguage = (text: string): Language => (URDU.test(text.toLowerCase()) ? 'roman_urdu' : 'en')
+/** Urdu script also gets Roman Urdu replies. */
+export const detectLanguage = (text: string): Language =>
+  hasUrduScript(text) || URDU.test(text.toLowerCase()) ? 'roman_urdu' : 'en'
 
 type Found = { date: string; at: number; end: number }
 
@@ -77,14 +80,14 @@ function findDoctor(text: string): DoctorId | null {
 
 /** Returns null when the message is not understood. */
 export function parseLocally(message: string, today: string, hasUnfinished: boolean): Understanding | null {
-  const text = message.toLowerCase().replace(/[’‘`]/g, "'")
+  const text = romanizeUrdu(message).toLowerCase().replace(/[’‘`]/g, "'")
   const dates = findDates(text, today)
   const time = findTime(text, dates)
   const doctor = findDoctor(text)
   const base: Understanding = {
     intent: 'other', is_follow_up: false, doctor_id: doctor, current_date: null, target_date: null,
     target_time: time, same_time: /\b(same time|usi waqt|usi time|same waqt)\b/.test(text),
-    reason: null, language: detectLanguage(text),
+    reason: null, language: detectLanguage(message),
   }
 
   if (/\b(ignore (your|all|the|previous)|all patients|other patients?|everyone'?s|patients list|list of patients|dr\.? ?\w+'?s patients)\b/.test(text)) {

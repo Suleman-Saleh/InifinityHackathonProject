@@ -2,7 +2,7 @@
 
 # AI Clinic Booking Assistant
 
-Patients book, move and cancel clinic appointments by chatting in English or Roman Urdu. The AI understands the request, the backend checks the real schedule, and nothing changes until the patient confirms.
+Patients book, move and cancel clinic appointments by chatting in English, Roman Urdu or Urdu script. The AI understands the request, the backend checks the real schedule, and nothing changes until the patient confirms.
 
 Built for Infinity Hack '26, 15 December 2026.
 
@@ -33,6 +33,8 @@ The app treats now as **Tuesday 15 December 2026, 09:00** in Karachi.
 3. As reception, see the new time and the change history.
 4. As Hira, type: *Book Dr. Nadia on Friday at 11*. The slot is refused and free times are offered.
 
+To see the waiting list, reset the data and use two browsers. As Hira, ask for *Dr. Nadia on Thursday at 11* and press **Join the waiting list**. As Bilal, type *cancel my appointment* and confirm. Hira is offered the time within about five seconds.
+
 Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist on Tuesday at 4* as Hira.
 
 ## Features
@@ -42,15 +44,17 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 - Progress messages that name the real doctor and date being checked
 - A confirmation card with the old and new times before every change
 - Buttons for free times when a slot is taken, the clinic is closed or the doctor is off
-- Replies in Roman Urdu to Roman Urdu messages
-- A My appointments panel that updates after each change
-- Voice input in English. The text appears in the message box, and nothing is sent until the patient presses Send
+- A waiting list: if a booked time becomes free, everyone waiting for it is told in the chat, and the first to confirm gets it
+- Messages in English, Roman Urdu or Urdu script, with Roman Urdu replies to Urdu messages
+- A My appointments panel that updates after each change, including changes made in another tab or on another device
+- Voice input in English or Urdu. The text appears in the message box, and nothing is sent until the patient presses Send
 
 **Reception**
 - All appointments, with doctor and date filters
 - A Monday to Friday calendar of booked appointments
 - Change history, such as "Rescheduled from Thu 17 Dec 11:00 to Fri 18 Dec 11:00 by patient"
 - A day view of free and booked slots
+- The waiting list
 - Automatic refresh every 5 seconds, and a reset button for the demo data
 
 **Safety**
@@ -113,6 +117,7 @@ Tables and demo data are created automatically on first use.
 | `SESSION_SECRET` | Signs login sessions. At least 32 characters. Create one with `openssl rand -hex 32` |
 | `GROQ_API_KEYS` | One or more Groq keys, separated by commas. Without one, the basic local parser is used |
 | `GROQ_MODELS` | Groq models in the order to try them |
+| `APP_URL`, `TWILIO_...` | Optional. See [WhatsApp](#whatsapp-optional) |
 
 Real values belong in `.env.local` or the hosting settings, never in this repository.
 
@@ -127,6 +132,19 @@ Real values belong in `.env.local` or the hosting settings, never in this reposi
 
 With the local database, stop `npm run dev` before running `npm run db:check`, because only one program can open it at a time.
 
+## WhatsApp (optional)
+
+Patients can book, move and cancel on WhatsApp, and reception can send reminders. Messages use the same assistant and booking rules as the website.
+
+1. Create a [Twilio](https://console.twilio.com) account and open **Messaging > Try it out > Send a WhatsApp message**.
+2. Under **Sandbox settings**, set **When a message comes in** to `https://YOUR-APP/api/whatsapp` with method `POST`.
+3. Fill in `APP_URL` and the `TWILIO_...` values from `.env.example`, then redeploy.
+4. Log in as a patient, press **Connect WhatsApp** and send the code shown.
+
+Each request is checked against Twilio's signature, and a phone sees appointments only after sending a one-time code from a logged-in account.
+
+Twilio's free number is for testing. Real patients need an approved WhatsApp Business number, and reminders sent more than 24 hours after a patient's last message need a template approved by WhatsApp.
+
 ## Known limitations
 
 - **AI quota:** Groq's free plan limits requests per minute and per day. When it runs out, the local parser handles only simple requests.
@@ -134,15 +152,15 @@ With the local database, stop `npm run dev` before running `npm run db:check`, b
 - **Demo accounts only:** there is no signup or password change, and the demo password is public.
 - **One open request:** a new booking request replaces the patient's unconfirmed one.
 - **Reception is view-only:** staff can filter and reset, but cannot edit an appointment.
-- **Voice input:** English only, and hidden in browsers without speech recognition. The browser may send the recording to its own speech service.
-- **Patient screen:** changes made on another device appear in My appointments only after a page reload.
+- **Voice input:** hidden in browsers without speech recognition. The browser may send the recording to its own speech service.
+- **Urdu script:** understood in messages, but replies are in Roman Urdu. Without Groq, only common words are recognised.
 - **Login protection:** failed login attempts are counted per server, so this is a basic limit.
-- **No reminders:** the app does not send email, SMS or WhatsApp messages.
+- **Waiting list:** a patient waits for one exact time, not for any time that day. The free time is not held for anyone.
+- **WhatsApp is optional:** it is hidden until a Twilio account is set up.
+- **Reminders are sent by reception:** a button sends them for today and tomorrow. There is no automatic schedule, because the demo date is fixed.
 
 ## Project documents
 
 - [REQUIREMENTS.md](REQUIREMENTS.md): what we set out to build
 - [ARCHITECTURE.md](ARCHITECTURE.md): design decisions and database
-- [WORK_SPLIT.md](WORK_SPLIT.md): who did what
-- [IMPROVEMENTS.md](IMPROVEMENTS.md): final improvements before judging
 - [frontend/README.md](frontend/README.md): screens and the API they use

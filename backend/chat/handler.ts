@@ -8,6 +8,7 @@ import {
   proposeChange,
 } from '@/backend/booking/engine'
 import { checkRules, type Doctor } from '@/backend/booking/rules'
+import { getMyWaiting, joinWaitlist, leaveWaitlist, stopWaitingFor, type Waiting } from '@/backend/booking/waitlist'
 import { clinicNow, clinicToday } from '@/backend/booking/clinic-date'
 import type { ChatAction, ChatEvent, ChatOption } from '@/shared/chat'
 import { addDays, dateOf, shortDate, timeOf } from '@/shared/dates'
@@ -16,6 +17,7 @@ import { repliesFor, type Replies } from './replies'
 import {
   countRecentMessages, loadMessages, loadPending, loadRequest, saveMessage, saveRequest, type OpenRequest,
 } from './store'
+import { offerFreedTime } from './waitlist-offers'
 import { isNo, isYes } from './yes-no'
 
 type Events = AsyncGenerator<ChatEvent>
@@ -61,6 +63,19 @@ export async function* handleChat(userId: string, action: ChatAction): Events {
     return
   }
 
+  if (action.type === 'join_waitlist') {
+    yield* join(userId, action, open, r)
+    return
+  }
+  if (action.type === 'take_offer') {
+    yield* takeOffer(userId, action.waitId, r)
+    return
+  }
+  if (action.type === 'leave_waitlist') {
+    yield* leave(userId, action.waitId, r)
+    return
+  }
+
   // Slot, doctor and appointment buttons continue the open request. Every
   // value is checked again later, because a browser request can be edited.
   if (!open) {
@@ -86,7 +101,9 @@ export async function* handleChat(userId: string, action: ChatAction): Events {
 }
 
 async function* handleText(userId: string, text: string, open: OpenRequest | null, r: Replies): Events {
-  const history = (await loadMessages(userId, 6)).map(({ sender, content }) => ({ sender, content }))
+  const recent = await loadMessages(userId, 6)
+  const history = recent.map(({ sender, content }) => ({ sender, content }))
+  const lastOptions = recent.at(-1)?.options?.map((o) => o.action) ?? []
   await saveMessage(userId, 'patient', text)
   const pending = await loadPending(userId)
 
@@ -94,6 +111,31 @@ async function* handleText(userId: string, text: string, open: OpenRequest | nul
     if (pending) await declineProposal(userId, pending.proposalId)
     await saveRequest(userId, null)
     yield await say(userId, r.emergency)
+    return
+  }
+  // An offer can arrive while an older card is open. Then "yes" answers the
+  // offer, and must not confirm the older card.
+  const offer = lastOptions.find((a) => a.type === 'take_offer')
+  if (offer && isYes(text, 'BOOK')) {
+    yield* takeOffer(userId, offer.waitId, r)
+    return
+  }
+  if (offer && isNo(text, null)) {
+    yield* leave(userId, offer.waitId, r)
+    return
+  }
+  if (/\bwait(ing)?[ -]?list\b/i.test(text)) {
+    const invitation = lastOptions.find((a) => a.type === 'join_waitlist')
+    if (invitation && !/\b((leave|remove|cancel|no|not|don't|nahi)\b|nikal|hata)/i.test(text)) {
+      yield* join(userId, invitation, open, r)
+      return
+    }
+    const waiting = await getMyWaiting(userId)
+    yield await say(userId, waiting.length ? r.waitMine : r.waitHow, {
+      options: waiting.map((w) => ({
+        label: `${w.doctorName}, ${slotLabel(w.start)}`, action: { type: 'leave_waitlist', waitId: w.id },
+      })),
+    })
     return
   }
   if (pending && isYes(text, pending.action)) {
@@ -305,12 +347,12 @@ async function* propose(
     yield await say(userId, r.proposal(result.data), { card: { proposalId: id, ...details, status: 'PENDING' } })
     return
   }
-  yield* explainProblem(userId, result, doctor, start, r)
+  yield* explainProblem(userId, result, doctor, start, change.action === 'BOOK' ? null : change.appointmentId, r)
 }
 
 async function* explainProblem(
   userId: string, result: { problem: Parameters<Replies['problem']>[0]; alternatives: Slot[] },
-  doctor: Doctor, start: string, r: Replies,
+  doctor: Doctor, start: string, movingId: string | null, r: Replies,
 ): Events {
   const text = r.problem(result.problem, doctor, start)
   if (['NOT_FOUND', 'NO_LONGER_PENDING'].includes(result.problem)) {
@@ -318,7 +360,67 @@ async function* explainProblem(
     yield await say(userId, text)
     return
   }
-  yield await say(userId, `${text}\n\n${r.offer(result.alternatives)}`, { options: slotOptions(result.alternatives) })
+  const options = slotOptions(result.alternatives)
+  if (result.problem === 'SLOT_TAKEN') {
+    options.push({
+      label: r.waitJoin(start), action: { type: 'join_waitlist', doctorId: doctor.id, start, appointmentId: movingId },
+    })
+  }
+  yield await say(userId, `${text}\n\n${r.offer(result.alternatives)}`, { options })
+}
+
+async function* join(
+  userId: string, wanted: Extract<ChatAction, { type: 'join_waitlist' }>, open: OpenRequest | null, r: Replies,
+): Events {
+  await saveMessage(userId, 'patient', r.waitJoin(wanted.start))
+  const doctor = (await listDoctors()).find((d) => d.id === wanted.doctorId)
+  if (!doctor || checkRules(doctor, wanted.start, clinicNow())) {
+    yield await say(userId, r.noLongerPending)
+    return
+  }
+  const moving = (await upcoming(userId)).find((a) => a.id === wanted.appointmentId && a.doctorId === doctor.id)
+  await joinWaitlist({
+    patientId: userId, doctorId: doctor.id, start: wanted.start, appointmentId: moving?.id ?? null,
+    reason: open?.reason ?? null, language: open?.language ?? 'en',
+  })
+  yield { type: 'appointments_changed' }
+  // Checked after joining, so a time freed at this moment cannot be missed.
+  const free = await getAvailableSlots(doctor.id, dateOf(wanted.start))
+  if (free.some((slot) => slot.start === wanted.start)) {
+    const entry = (await getMyWaiting(userId)).find((w) => w.doctorId === doctor.id && w.start === wanted.start)
+    if (entry) {
+      yield* proposeWaiting(userId, entry, r)
+      return
+    }
+  }
+  yield await say(userId, r.waitJoined(doctor, wanted.start))
+}
+
+async function* leave(userId: string, waitId: string, r: Replies): Events {
+  await saveMessage(userId, 'patient', r.waitLeave)
+  await leaveWaitlist(userId, waitId)
+  yield { type: 'appointments_changed' }
+  yield await say(userId, r.waitLeft)
+}
+
+async function* takeOffer(userId: string, waitId: string, r: Replies): Events {
+  await saveMessage(userId, 'patient', r.waitTake)
+  const entry = (await getMyWaiting(userId)).find((w) => w.id === waitId)
+  if (!entry) {
+    yield await say(userId, r.noLongerPending)
+    return
+  }
+  yield* proposeWaiting(userId, entry, repliesFor(entry.language))
+}
+
+/** Shows the normal confirmation card. The time is checked again here and on Confirm. */
+async function* proposeWaiting(userId: string, entry: Waiting, r: Replies): Events {
+  const moving = (await upcoming(userId)).some((a) => a.id === entry.appointmentId)
+  yield* resolve(userId, {
+    goal: moving ? 'reschedule' : 'book', doctorId: entry.doctorId, appointmentId: moving ? entry.appointmentId : null,
+    currentDate: null, date: dateOf(entry.start), time: timeOf(entry.start), sameTime: false,
+    reason: entry.reason, language: entry.language,
+  }, r)
 }
 
 /** Lists free times as buttons. */
@@ -357,11 +459,16 @@ async function* showAvailability(userId: string, request: OpenRequest, r: Replie
 async function* confirm(userId: string, proposalId: string, r: Replies): Events {
   yield status(r.saving)
   const card = (await loadMessages(userId)).find((m) => m.card?.proposalId === proposalId)?.card
+  const open = await loadRequest(userId)
   const result = await confirmProposal(userId, proposalId)
   if (result.ok) {
+    const { doctorId, start, status: saved } = result.data
     await saveRequest(userId, null)
+    if (saved === 'BOOKED') await stopWaitingFor(userId, doctorId, start)
     yield { type: 'appointments_changed' }
     yield await say(userId, r.success(card?.action ?? 'BOOK', result.data))
+    // A move or cancellation frees the old time for the waiting list.
+    if (card?.oldStart) await offerFreedTime(doctorId, card.oldStart, userId)
     return
   }
   const doctor = (await listDoctors()).find((d) => d.name === card?.doctorName)
@@ -370,5 +477,5 @@ async function* confirm(userId: string, proposalId: string, r: Replies): Events 
     yield await say(userId, r.noLongerPending)
     return
   }
-  yield* explainProblem(userId, result, doctor, start, r)
+  yield* explainProblem(userId, result, doctor, start, card?.action === 'RESCHEDULE' ? (open?.appointmentId ?? null) : null, r)
 }

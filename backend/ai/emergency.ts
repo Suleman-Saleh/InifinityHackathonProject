@@ -1,3 +1,5 @@
+import { romanizeUrdu } from './urdu-script'
+
 // Checked in code before the AI, so it works even when the AI is down.
 // It is better to warn once too often than to miss a real emergency.
 const EMERGENCY = [
@@ -15,6 +17,6 @@ const EMERGENCY = [
 ]
 
 export function isEmergency(text: string): boolean {
-  const t = text.toLowerCase().replace(/[’‘`]/g, "'")
+  const t = romanizeUrdu(text).toLowerCase().replace(/[’‘`]/g, "'")
   return EMERGENCY.some((pattern) => pattern.test(t))
 }

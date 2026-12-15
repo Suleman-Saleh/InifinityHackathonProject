@@ -5,9 +5,11 @@ import { AppHeader } from '@/frontend/components/app-header'
 import { AppointmentsTable } from '@/frontend/components/appointments-table'
 import { ChangeHistory } from '@/frontend/components/change-history'
 import { DayBoard } from '@/frontend/components/day-board'
+import { RemindersButton } from '@/frontend/components/reminders-button'
 import { ResetButton } from '@/frontend/components/reset-button'
+import { WaitingList } from '@/frontend/components/waiting-list'
 import { mondayOf, WeekCalendar } from '@/frontend/components/week-calendar'
-import type { DoctorDay, HistoryEntry, ReceptionAppointment } from '@/frontend/reception-types'
+import type { DoctorDay, HistoryEntry, ReceptionAppointment, WaitingPatient } from '@/frontend/reception-types'
 import { apiGet, errorText } from '@/frontend/api'
 import { addDays, longDate, shortDate } from '@/shared/dates'
 
@@ -20,10 +22,11 @@ type Props = {
   name: string
   clinicDate: string
   doctors: { id: string; name: string }[]
+  whatsApp: boolean
 }
-type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; board: DoctorDay[] }
+type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; board: DoctorDay[]; waiting: WaitingPatient[] }
 
-export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
+export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) {
   const [doctor, setDoctor] = useState('')
   const [date, setDate] = useState('')
   const [view, setView] = useState<'list' | 'week'>('list')
@@ -40,13 +43,14 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
     // The week view needs every day, so it ignores the date filter.
     if (date && view === 'list') filters.set('date', date)
     try {
-      const [a, h, b] = await Promise.all([
+      const [a, h, b, w] = await Promise.all([
         apiGet<{ appointments: ReceptionAppointment[] }>(`/api/reception/appointments?${filters}`),
         apiGet<{ history: HistoryEntry[] }>('/api/reception/history'),
         apiGet<{ board: DoctorDay[] }>(`/api/reception/day?date=${boardDate}`),
+        apiGet<{ waiting: WaitingPatient[] }>('/api/reception/waitlist'),
       ])
       if (request !== latest.current) return // a newer request has started
-      setData({ appointments: a.appointments, history: h.history, board: b.board })
+      setData({ appointments: a.appointments, history: h.history, board: b.board, waiting: w.waiting })
       setError('')
     } catch (e) {
       if (request === latest.current) setError(errorText(e))
@@ -76,7 +80,10 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Reception</h1>
-          <ResetButton onReset={load} />
+          <div className="flex flex-wrap items-center gap-3">
+            {whatsApp && <RemindersButton />}
+            <ResetButton onReset={load} />
+          </div>
         </div>
         {error && (
           <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -138,10 +145,16 @@ export function ReceptionScreen({ name, clinicDate, doctors }: Props) {
         </section>
 
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <section className={`${CARD} p-4`} aria-labelledby="change-history">
-            <h2 id="change-history" className="mb-2 text-base font-bold">Change history</h2>
-            {data && <ChangeHistory history={data.history} />}
-          </section>
+          <div className="space-y-6">
+            <section className={`${CARD} p-4`} aria-labelledby="change-history">
+              <h2 id="change-history" className="mb-2 text-base font-bold">Change history</h2>
+              {data && <ChangeHistory history={data.history} />}
+            </section>
+            <section className={`${CARD} p-4`} aria-labelledby="waiting-list">
+              <h2 id="waiting-list" className="mb-2 text-base font-bold">Waiting list</h2>
+              {data && <WaitingList waiting={data.waiting} />}
+            </section>
+          </div>
           <section className={`${CARD} p-4`} aria-labelledby="day-board">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>

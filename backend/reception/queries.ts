@@ -14,6 +14,7 @@ export type HistoryEntry = {
   id: number; patientName: string; doctorName: string; action: 'BOOK' | 'RESCHEDULE' | 'CANCEL'
   oldStart: string | null; newStart: string | null; changedBy: string
 }
+export type WaitingPatient = { id: string; patientName: string; doctorName: string; start: string }
 export type DayBoard = {
   doctorId: string; doctorName: string; speciality: string
   slots: { start: string; state: 'free' | 'booked' | 'past'; patientName: string | null }[]
@@ -46,6 +47,19 @@ export async function listHistory() {
      JOIN doctors d ON d.id = a.doctor_id
      JOIN users b ON b.id = c.changed_by
      ORDER BY c.id DESC LIMIT 50`,
+  )
+  return rows
+}
+
+export async function listWaiting() {
+  const db = await getDb()
+  const { rows } = await db.query<WaitingPatient>(
+    `SELECT w.id, u.name AS "patientName", d.name AS "doctorName", to_char(w.start_at, ${START}) AS start
+     FROM waitlist w
+     JOIN users u ON u.id = w.patient_id
+     JOIN doctors d ON d.id = w.doctor_id
+     WHERE w.start_at > $1::timestamp ORDER BY w.start_at, w.created_at`,
+    [clinicNow()],
   )
   return rows
 }

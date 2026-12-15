@@ -32,6 +32,7 @@ async function restoreAppointments(q: Queryable) {
   await q.exec(`
     DELETE FROM messages;
     DELETE FROM chat_state;
+    DELETE FROM waitlist;
     DELETE FROM change_log;
     DELETE FROM proposals;
     DELETE FROM appointments;

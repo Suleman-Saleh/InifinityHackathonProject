@@ -15,6 +15,7 @@ const EXAMPLES = [
 // The backend is often faster than anyone can read, so each progress
 // message stays on screen at least this long.
 const STATUS_MS = 700
+const REFRESH_MS = 5_000
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const messageOf = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
@@ -31,20 +32,39 @@ export function ChatPanel({ onAppointmentsChanged }: { onAppointmentsChanged: ()
   const inputRef = useRef<HTMLInputElement>(null)
   const typedBefore = useRef('') // text already in the box when the patient starts speaking
 
-  const refresh = useCallback(async () => {
+  const latestLoad = useRef(0)
+  const loading = useRef(false)
+
+  const refresh = useCallback(async (background = false) => {
+    if (background && (busyRef.current || loading.current)) return
+    const request = ++latestLoad.current
+    loading.current = true
     try {
       const saved = await loadChat()
-      if (!busyRef.current) setMessages(saved)
+      if (busyRef.current || request !== latestLoad.current) return
+      // Keep the same list if nothing is new, so the chat does not scroll by itself.
+      setMessages((list) => (JSON.stringify(list) === JSON.stringify(saved) ? list : saved))
     } catch (e) {
-      if (!busyRef.current) setError(messageOf(e))
+      // A failed background check is tried again soon, so it shows no error.
+      if (!background && !busyRef.current && request === latestLoad.current) setError(messageOf(e))
+    } finally {
+      if (request === latestLoad.current) loading.current = false
     }
   }, [])
 
-  // Load the saved chat now, and again when the patient comes back to this tab.
+  // Load the saved chat, then keep checking: waiting list offers, reminders and
+  // WhatsApp messages arrive without the patient doing anything here.
   useEffect(() => {
     void refresh()
-    window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    const check = () => {
+      if (!document.hidden) void refresh(true)
+    }
+    const timer = setInterval(check, REFRESH_MS)
+    window.addEventListener('focus', check)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+    }
   }, [refresh])
 
   useEffect(() => {
@@ -111,7 +131,7 @@ export function ChatPanel({ onAppointmentsChanged }: { onAppointmentsChanged: ()
           <div className="max-w-lg">
             <h2 className="text-xl font-semibold">How can we help?</h2>
             <p className="mt-1 text-muted">
-              Tell us what you need in English or Roman Urdu. Nothing is booked or changed until you confirm it.
+              Tell us what you need in English, Urdu or Roman Urdu. Nothing is booked or changed until you confirm it.
             </p>
             <div className="mt-4 flex flex-col items-start gap-2">
               {EXAMPLES.map((example) => (
@@ -161,6 +181,7 @@ export function ChatPanel({ onAppointmentsChanged }: { onAppointmentsChanged: ()
         </label>
         <input
           id="chat-input"
+          dir="auto"
           ref={inputRef}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}

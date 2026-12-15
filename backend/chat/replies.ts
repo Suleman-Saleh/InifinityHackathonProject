@@ -1,6 +1,6 @@
 import type { Doctor } from '@/backend/booking/rules'
 import type { Language } from '@/backend/ai/understanding'
-import { addDays, dateOf, longDate, timeOf, weekdayName } from '@/shared/dates'
+import { addDays, dateOf, longDate, shortDate, timeOf, weekdayName } from '@/shared/dates'
 import type { Appointment, Problem, Proposal, Slot } from '@/shared/types'
 
 // Every sentence the assistant can say. Facts come from the database, so the
@@ -76,6 +76,16 @@ const en = {
   medicalAdvice: "I can't give a diagnosis or advise on medicines or doses. A doctor can help you with that. Would you like to book an appointment?",
   clinicInfo: (doctors: Doctor[]) =>
     `The clinic is closed on Saturdays and Sundays. Our doctors:\n${doctors.map((d) => `• ${d.name} (${d.speciality}): ${dayNames(d, 'and')}, ${d.opensAt} to ${d.closesAt}`).join('\n')}`,
+  waitJoin: (start: string) => `Join the waiting list for ${shortDate(dateOf(start))}, ${timeOf(start)}`,
+  waitJoined: (doctor: Doctor, start: string) =>
+    `You are on the waiting list for ${doctor.name} on ${when(start)}. If it becomes free, I will message you here. Nothing is booked yet, and you can still choose another time.`,
+  waitOffer: (doctorName: string, start: string) =>
+    `Good news: ${doctorName} is now free on ${when(start)}, the time you are waiting for. The first patient to confirm gets it.`,
+  waitTake: 'Take this time',
+  waitLeave: 'Leave the waiting list',
+  waitLeft: 'You are no longer on the waiting list for that time.',
+  waitMine: 'You are waiting for the times below. Choose one to leave its waiting list.',
+  waitHow: 'To join the waiting list, first ask for the doctor, day and time you want. If that time is booked, I will offer to add you.',
   greeting: 'Hello! I can book, move or cancel your appointments. What would you like to do?',
   other: 'I can book, move or cancel your clinic appointments. For example: "Move my appointment to Friday at 11" or "Book the dentist on Wednesday at 4".',
   aiDown: 'Our AI assistant is not available right now, and I could not understand that message without it. Nothing has been changed. Please try again in a minute, or use simple words such as "Book Dr. Nadia on Friday at 11".',
@@ -139,6 +149,16 @@ const ur: Replies = {
   medicalAdvice: 'Main bemari ki tashkhees, dawa ya dose nahi bata sakta. Is mein doctor madad kar sakte hain. Kya appointment book karni hai?',
   clinicInfo: (doctors) =>
     `Clinic Saturday aur Sunday ko band hota hai. Hamare doctors:\n${doctors.map((d) => `• ${d.name} (${d.speciality}): ${dayNames(d, 'aur')}, ${d.opensAt} se ${d.closesAt}`).join('\n')}`,
+  waitJoin: (start) => `${shortDate(dateOf(start))}, ${timeOf(start)} ki waiting list mein shamil hon`,
+  waitJoined: (doctor, start) =>
+    `Aap ${doctor.name} ke saath ${when(start)} ki waiting list mein hain. Agar yeh waqt khali hua to main yahan message karoon ga. Abhi kuch book nahi hua, aur aap koi aur waqt bhi chun sakte hain.`,
+  waitOffer: (doctorName, start) =>
+    `Khushkhabri: ${doctorName} ke saath ${when(start)} ab khali hai, jis ka aap intezar kar rahe the. Jo patient pehle confirm kare ga, yeh waqt us ko mile ga.`,
+  waitTake: 'Yeh waqt le lein',
+  waitLeave: 'Waiting list se nikal jayein',
+  waitLeft: 'Aap ab us waqt ki waiting list mein nahi hain.',
+  waitMine: 'Aap in waqton ka intezar kar rahe hain. Jis ki waiting list se nikalna ho, woh chunein.',
+  waitHow: 'Waiting list ke liye pehle doctor, din aur waqt batayein. Agar woh waqt book hua to main aap ko shamil karne ka poochoon ga.',
   greeting: 'Assalam o alaikum! Main appointment book, tabdeel ya cancel kar sakta hoon. Aap kya karna chahte hain?',
   other: 'Main appointment book, tabdeel ya cancel kar sakta hoon. Misaal: "Meri appointment Friday 11 baje kar dein" ya "Budh ko 4 baje dentist book karein".',
   aiDown: 'Hamara AI assistant abhi available nahi hai, aur uske baghair main yeh message samajh nahi saka. Kuch tabdeel nahi hua. Aik minute baad dobara koshish karein.',

@@ -13,7 +13,7 @@ export function ChatMessage({ message, isLatest, disabled, onAction }: Props) {
   if (message.sender === 'patient') {
     return (
       <li className="flex justify-end">
-        <p className="max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 whitespace-pre-line text-white [overflow-wrap:anywhere]">
+        <p dir="auto" className="max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 whitespace-pre-line text-white [overflow-wrap:anywhere]">
           <span className="sr-only">You: </span>
           {message.content}
         </p>

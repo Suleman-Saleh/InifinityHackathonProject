@@ -34,6 +34,7 @@ flowchart LR
     F --> E
     E --> DB[(PostgreSQL)]
     API -->|progress and reply stream| P
+    W[Patient on WhatsApp] <-->|messages through Twilio| API
 ```
 
 ### Separate folders, one deployment
@@ -90,6 +91,10 @@ The frontend reaches the backend only through `/api/...` requests, so secrets an
 - Automatic refresh of the reception screen every 5 seconds
 - Automated tests for the booking rules
 
+### Added after the main features
+- Waiting list for booked times (section 8)
+- Booking and reminders on WhatsApp, hidden until a Twilio account is set up (section 8)
+
 ### [O] Optional
 - Read-only doctor screen for Nadia, Kashif and Amna (the pack calls it an optional bonus, without listing marks)
 - Calendar week view
@@ -131,6 +136,9 @@ erDiagram
     USERS ||--o{ PROPOSALS : receives
     USERS ||--o{ MESSAGES : writes
     USERS ||--o| CHAT_STATE : has
+    USERS ||--o{ WAITLIST : joins
+    USERS ||--o| WHATSAPP_LINKS : connects
+    APPOINTMENTS ||--o{ REMINDERS : has
 ```
 
 ```sql
@@ -214,12 +222,22 @@ CREATE TABLE change_log (               -- [B] reception change history
 );
 ```
 
+Tables added later. The full definitions are in `backend/database/schema.ts`.
+
+| Table | Holds |
+|---|---|
+| `waitlist` | Who is waiting for which doctor and time, and which appointment to move, if any |
+| `whatsapp_links` | Which phone number belongs to which patient |
+| `whatsapp_codes` | One-time codes for connecting a phone, valid for 10 minutes |
+| `whatsapp_received` | Handled WhatsApp message IDs, so a repeated delivery is ignored |
+| `reminders` | Reminders already sent, one per appointment time |
+
 **Why the unique index covers only `BOOKED` rows:** a normal unique rule would keep a cancelled slot blocked forever.
 
 ### Seed and reset
 Users and doctors are created once. The exact emails are `reception@`, `bilal@`, `usama@`, `rabia@`, `hira@`, `nadia@`, `kashif@` and `amna@shifacare.example`, all with password `Demo123!`. Passwords are stored as hashes.
 
-Reset runs in one transaction: delete chats, proposals, change history and appointments, then insert exactly these:
+Reset runs in one transaction: delete chats, proposals, waiting list, change history and appointments, then insert exactly these:
 
 | Patient | Doctor | Start |
 |---|---|---|
@@ -227,7 +245,7 @@ Reset runs in one transaction: delete chats, proposals, change history and appoi
 | Usama Tariq | Dr. Kashif Mir | Wed 16 Dec 2026, 16:00 |
 | Rabia Anwar (for her child) | Dr. Amna Farooq | Thu 17 Dec 2026, 11:00 |
 
-Hira has none. Users stay logged in after a reset.
+Hira has none. Users stay logged in after a reset, and WhatsApp numbers stay connected.
 
 ## 6. Backend
 
@@ -244,9 +262,14 @@ Hira has none. Users stay logged in after a reset.
 | `POST /api/reception/reset` | Reception | Restore seed data | [R] |
 | `GET /api/reception/history` | Reception | Change history | [B] |
 | `GET /api/reception/day` | Reception | Booked and free slots for a date | [S] |
+| `GET /api/reception/waitlist` | Reception | Patients waiting for a booked time | Added |
+| `POST /api/reception/reminders` | Reception | Send WhatsApp reminders for today and tomorrow | Added |
+| `DELETE /api/waitlist?id=` | Patient | Leave a waiting list | Added |
+| `GET`, `POST`, `DELETE /api/whatsapp/link` | Patient | Show, connect or disconnect a phone | Added |
+| `POST /api/whatsapp` | Twilio | Incoming WhatsApp messages, checked by signature | Added |
 | `GET /api/doctor/appointments` | Doctor | Own schedule (not built) | [O] |
 
-Every route checks the session and role on the server. Hiding a button is not security.
+Every route except login and the Twilio webhook checks the session and role on the server. Hiding a button is not security.
 
 ### `POST /api/chat` contract
 
@@ -259,6 +282,9 @@ The request body is one of these:
 { type: 'pick_appointment', appointmentId: string }
 { type: 'confirm', proposalId: string }
 { type: 'decline', proposalId: string }
+{ type: 'join_waitlist', doctorId: string, start: string, appointmentId: string | null }
+{ type: 'take_offer', waitId: string }
+{ type: 'leave_waitlist', waitId: string }
 ```
 
 The response is a stream with one JSON object per line:
@@ -369,11 +395,23 @@ sequenceDiagram
     A-->>P: Success and refreshed appointments
 ```
 
+### Waiting list
+1. A requested time is taken, so the chat offers **Join the waiting list** beside the free alternatives.
+2. Another patient cancels or moves. After that change is saved, everyone waiting for the time gets a chat message, and a WhatsApp message if connected.
+3. A patient presses **Take this time** and sees the normal confirmation card. The first to confirm gets it, and the others stay on the list.
+
+The time is not held for anyone, so nobody can block it by not answering. The unique index still prevents double booking. If an older card is open when an offer arrives, "yes" answers the offer and never confirms the older card.
+
+### WhatsApp
+- Messages go through the same chat code, so every booking rule applies. Choices become a numbered list, and Confirm becomes "reply YES".
+- To connect, a logged-in patient gets a one-time code and sends it from the phone. A phone number alone gives no access.
+- Twilio waits only 15 seconds, so the webhook accepts the message at once and sends the answer separately.
+
 ### Expected replies for other cases
 
 | Situation | Response |
 |---|---|
-| Slot is taken | Says it is already booked, without naming the patient, and offers nearest slots |
+| Slot is taken | Says it is already booked, without naming the patient, and offers nearest slots and the waiting list |
 | Saturday or Sunday | Says the clinic is closed and offers the next working day |
 | Doctor is off | Says which days the doctor works and offers those dates |
 | Outside hours | Gives the working hours and offers nearest slots |
@@ -438,13 +476,15 @@ RECEPTION (desktop)
 | SQL injection | Parameterized queries only | [R] |
 | Leaked secrets | Environment variables; only `.env.example` is committed | [R] |
 | Stolen session | Signed `httpOnly`, `secure`, `sameSite=lax` cookie with expiry | [R] |
+| Fake WhatsApp messages | Twilio's signature is checked on every webhook request | Added |
+| Claiming another patient on WhatsApp | One-time code from a logged-in account | Added |
 | Password theft | Salted `scrypt` hashes | [S] |
 | Password guessing | Limit failed attempts only, since judges may share one network | [S] |
 | Script injection | React displays chat as plain text, never as HTML | [R] |
 
 ## 11. Project structure
 
-`backend/`, `shared/` and the patient chat are built. [frontend/README.md](frontend/README.md) shows which screens are still planned.
+All screens are built. [frontend/README.md](frontend/README.md) lists them.
 
 ```text
 frontend/                        runs in the browser
@@ -461,6 +501,9 @@ frontend/                        runs in the browser
     appointments-table.tsx
     change-history.tsx           [B]
     day-board.tsx                [S]
+    waiting-list.tsx             shown to reception
+    connect-whatsapp.tsx
+    reminders-button.tsx
     reset-button.tsx
     status-badge.tsx
   api.ts                         all requests to the backend
@@ -470,6 +513,8 @@ backend/                         runs on the server only
     login.ts  logout.ts  chat.ts  my-appointments.ts
     reception-appointments.ts  reception-history.ts
     reception-day.ts  reception-reset.ts
+    reception-waitlist.ts  reception-reminders.ts
+    waitlist.ts  whatsapp-link.ts  whatsapp-webhook.ts
   auth/
     session.ts                   login, signed cookie, role checks
     password.ts                  password hashing
@@ -477,11 +522,18 @@ backend/                         runs on the server only
     rules.ts                     working days, hours, slots
     engine.ts                    propose, confirm, decline
     clinic-date.ts               the only reader of CLINIC_TODAY
+    waitlist.ts                  who is waiting for which time
   chat/
     handler.ts                   connects AI, engine and replies
     replies.ts                   English and Roman Urdu text
     yes-no.ts                    clear yes and no answers
     store.ts                     saved messages and open request
+    waitlist-offers.ts           tells waiting patients a time is free
+  whatsapp/
+    twilio.ts                    the only file that talks to Twilio
+    handler.ts                   answers incoming messages
+    links.ts                     connects a phone to a patient
+    notify.ts  reminders.ts      outgoing messages
   ai/
     groq.ts                      keys, models and switching
     prompt.ts                    instructions and date table
@@ -519,6 +571,7 @@ app/                             addresses only, no logic
 | `SESSION_SECRET` | Long random text | Secret |
 | `GROQ_API_KEYS` | `key1,key2` from console.groq.com | Secret. If one key runs out, the next is used |
 | `GROQ_MODELS` | `openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b` | Tried in this order |
+| `APP_URL`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`, `TWILIO_SANDBOX_JOIN` | See `.env.example` | Optional. The token is secret. WhatsApp is hidden without them |
 
 None of these may start with `NEXT_PUBLIC_`, because that would expose them in the browser.
 
@@ -569,4 +622,4 @@ If time runs short, drop [O] first, then [S]. Never drop the confirmation step o
 - **What stops double booking?** A unique database index, even when two people confirm together.
 - **What happens if the AI fails?** We try two backup models, then a basic local parser. Nothing is saved without confirmation.
 - **How is patient data protected?** Queries use the session user, and the AI never receives other patients' data.
-- **What would we build next?** Real signup, WhatsApp reminders, doctor leave and multiple clinics.
+- **What would we build next?** WhatsApp with an approved business number, automatic reminders, booking by reception for walk-in patients, doctor leave, family accounts and multiple clinics.

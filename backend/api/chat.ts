@@ -12,6 +12,12 @@ const Action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pick_appointment'), appointmentId: z.uuid() }),
   z.object({ type: z.literal('confirm'), proposalId: z.uuid() }),
   z.object({ type: z.literal('decline'), proposalId: z.uuid() }),
+  z.object({
+    type: z.literal('join_waitlist'), doctorId: z.enum(['nadia', 'kashif', 'amna']),
+    start: z.string().refine(isValidStart), appointmentId: z.uuid().nullable(),
+  }),
+  z.object({ type: z.literal('take_offer'), waitId: z.uuid() }),
+  z.object({ type: z.literal('leave_waitlist'), waitId: z.uuid() }),
 ])
 
 export const GET = withRole('patient', async (user) => Response.json({ messages: await loadMessages(user.id) }))

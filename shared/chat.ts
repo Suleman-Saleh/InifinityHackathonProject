@@ -8,6 +8,9 @@ export type ChatAction =
   | { type: 'pick_appointment'; appointmentId: string }
   | { type: 'confirm'; proposalId: string }
   | { type: 'decline'; proposalId: string }
+  | { type: 'join_waitlist'; doctorId: DoctorId; start: string; appointmentId: string | null }
+  | { type: 'take_offer'; waitId: string }
+  | { type: 'leave_waitlist'; waitId: string }
 
 /** A button under a message. Pressing it does not use the AI. */
 export type ChatOption = { label: string; action: ChatAction }
