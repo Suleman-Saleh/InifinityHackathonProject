@@ -2,7 +2,11 @@
 import type { ChatAction, ChatEvent, ChatMessage } from '@/shared/chat'
 
 /** An error whose message can be shown to the user. */
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message)
+  }
+}
 
 /** The message to show for any caught error. */
 export const errorText = (error: unknown) =>
@@ -21,7 +25,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   if (response.status === 401 && !path.startsWith('/api/auth/')) window.location.assign('/login')
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    throw new ApiError(body?.error ?? 'Something went wrong. Please try again.')
+    throw new ApiError(body?.error ?? 'Something went wrong. Please try again.', response.status)
   }
   return response
 }

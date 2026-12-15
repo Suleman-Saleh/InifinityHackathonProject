@@ -43,7 +43,7 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 - A confirmation card with the old and new times before every change
 - Buttons for free times when a slot is taken, the clinic is closed or the doctor is off
 - Replies in Roman Urdu to Roman Urdu messages
-- A My appointments panel that updates after each change
+- A My appointments panel that updates after each change, including changes made in another tab or on another device
 
 **Reception**
 - All appointments, with doctor and date filters
@@ -132,7 +132,6 @@ With the local database, stop `npm run dev` before running `npm run db:check`, b
 - **Demo accounts only:** there is no signup or password change, and the demo password is public.
 - **One open request:** a new booking request replaces the patient's unconfirmed one.
 - **Reception is view-only:** staff can filter and reset, but cannot edit an appointment.
-- **Patient screen:** changes made on another device appear in My appointments only after a page reload.
 - **Login protection:** failed login attempts are counted per server, so this is a basic limit.
 - **No reminders:** the app does not send email, SMS or WhatsApp messages.
 
