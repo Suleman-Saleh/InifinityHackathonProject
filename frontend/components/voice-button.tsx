@@ -20,12 +20,14 @@ function findRecognition(): RecognitionClass | undefined {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition
 }
 
+const NOTHING_HEARD = "I didn't hear anything. Check that the right microphone is selected, or type your message."
+
 function explain(error: string): string | null {
   if (error === 'aborted') return null
   if (error === 'not-allowed' || error === 'service-not-allowed') {
     return 'Microphone access is blocked. Allow it in your browser, or type your message.'
   }
-  if (error === 'no-speech') return "I didn't hear anything. Please try again, or type your message."
+  if (error === 'no-speech') return NOTHING_HEARD
   if (error === 'audio-capture') return 'No microphone was found. Please type your message.'
   return 'Voice input is not available right now. Please type your message.'
 }
@@ -66,12 +68,15 @@ export function VoiceButton({ disabled, onText, onStart, onProblem }: Props) {
     const recognition = new Recognition()
     recognition.lang = 'en-US'
     recognition.interimResults = true
+    let answered = false // text or an error has been shown
     recognition.onresult = (event) => {
       if (active.current !== recognition) return
+      answered = true
       onText(Array.from(event.results, (result) => result[0].transcript).join(' ').replace(/\s+/g, ' ').trim())
     }
     recognition.onerror = (event) => {
       if (active.current !== recognition) return
+      answered = true
       const message = explain(event.error)
       if (message) onProblem(message)
     }
@@ -79,6 +84,8 @@ export function VoiceButton({ disabled, onText, onStart, onProblem }: Props) {
       if (active.current !== recognition) return
       active.current = null
       setListening(false)
+      // Some browsers stop without hearing anything and without an error.
+      if (!answered) onProblem(NOTHING_HEARD)
     }
     active.current = recognition
     onStart()
