@@ -444,7 +444,7 @@ RECEPTION (desktop)
 
 ## 11. Project structure
 
-`backend/` and `shared/` are built. The files in `frontend/` and the pages in `app/` are planned.
+`backend/`, `shared/` and the patient chat are built. [frontend/README.md](frontend/README.md) shows which screens are still planned.
 
 ```text
 frontend/                        runs in the browser

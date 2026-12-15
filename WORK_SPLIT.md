@@ -12,8 +12,8 @@ Last checked: 15 December 2026. `[x]` means built and tested. "Started" means th
 | Part | Done | Started | Not started |
 | --- | --- | --- | --- |
 | Setup | 6 of 6 | 0 | 0 |
-| Ali, required | 9 of 11 | 1 | 1 |
-| Ali, recommended | 5 of 6 | 1 | 0 |
+| Ali, required | 11 of 11 | 0 | 0 |
+| Ali, recommended | 6 of 6 | 0 | 0 |
 | Suleman, required | 7 of 12 | 3 | 2 |
 | Suleman, recommended | 3 of 6 | 2 | 1 |
 
@@ -23,13 +23,14 @@ Last checked: 15 December 2026. `[x]` means built and tested. "Started" means th
 
 | Ali | Suleman |
 | --- | --- |
-| Chat screen | Login screen |
-| Confirmation card and slot buttons | My appointments panel |
-| | Reception table, filters and reset button |
-| | Change history and day board |
-| | Hosted database and Vercel deployment |
+| Test all judge scenarios on the live link | Login screen |
+| Demo video | Header with logout, used on every screen |
+| | My appointments panel (its place is marked in `patient-screen.tsx`) |
+|  | Reception table, filters and reset button |
+|  | Change history and day board |
+|  | Hosted database and Vercel deployment |
 
-The files to build and the API they use are listed in [frontend/README.md](frontend/README.md).
+The files to build and the API they use are listed in frontend/README.md.
 
 ### Project folders
 
@@ -123,9 +124,9 @@ These functions are built and tested. Tell each other before changing one, becau
 
 - [x] Specific progress messages with the doctor and date
 
-- [ ] Chat screen with loading, success and error states
+- [x] Chat screen with loading, success and error states
 
-- [ ] Confirmation card with old and new details (**started:** backend sends the details, no screen)
+- [x] Confirmation card with old and new details
 
 - [x] Follow-ups: "Yes", "11:30 is fine", "No, leave it"
 
@@ -143,7 +144,7 @@ These functions are built and tested. Tell each other before changing one, becau
 
 - [x] Backup Groq models
 
-- [ ] Clickable slot buttons (**started:** backend ready, no buttons)
+- [x] Clickable slot buttons
 
 - [x] Local parser if all models fail
 
