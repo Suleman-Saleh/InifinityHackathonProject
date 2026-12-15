@@ -14,6 +14,9 @@ export const errorText = (error: unknown) =>
 
 const OFFLINE = 'Could not reach the clinic. Check your internet connection and try again.'
 
+// A request that never ends would also stop the automatic refresh.
+const READ_TIMEOUT_MS = 15_000
+
 async function request(path: string, init?: RequestInit): Promise<Response> {
   let response: Response
   try {
@@ -31,7 +34,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
-  return (await request(path)).json()
+  return (await request(path, { signal: AbortSignal.timeout(READ_TIMEOUT_MS) })).json()
 }
 
 export async function apiPost<T>(path: string, body: unknown = {}): Promise<T> {

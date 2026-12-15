@@ -35,9 +35,14 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
   const latest = useRef(0)
+  const loading = useRef(false)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
+    // On a slow connection, let the running request finish. Starting another
+    // one every time would mean no answer is ever shown.
+    if (background && loading.current) return
     const request = ++latest.current
+    loading.current = true
     const filters = new URLSearchParams()
     if (doctor) filters.set('doctor', doctor)
     // The week view needs every day, so it ignores the date filter.
@@ -54,6 +59,8 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
       setError('')
     } catch (e) {
       if (request === latest.current) setError(errorText(e))
+    } finally {
+      if (request === latest.current) loading.current = false
     }
   }, [doctor, date, view, boardDate])
 
@@ -61,7 +68,7 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
     void load()
     // Changes made by patients appear without reloading the page.
     const timer = setInterval(() => {
-      if (!document.hidden) void load()
+      if (!document.hidden) void load(true)
     }, REFRESH_MS)
     return () => clearInterval(timer)
   }, [load])
@@ -88,7 +95,7 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
         {error && (
           <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
             {error}{' '}
-            <button type="button" onClick={load} className="font-semibold underline">Try again</button>
+            <button type="button" onClick={() => load()} className="font-semibold underline">Try again</button>
           </p>
         )}
 
