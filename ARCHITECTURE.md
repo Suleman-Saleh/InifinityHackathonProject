@@ -94,6 +94,7 @@ The frontend reaches the backend only through `/api/...` requests, so secrets an
 ### Added after the main features
 - Waiting list for booked times (section 8)
 - Booking and reminders on WhatsApp, hidden until a Twilio account is set up (section 8)
+- Patient signup. The demo logins are unchanged and need no extra step
 - Reception booking for walk-in patients, moving and cancelling, doctor leave and clinic holidays (section 6)
 
 ### [O] Optional
@@ -101,7 +102,7 @@ The frontend reaches the backend only through `/api/...` requests, so secrets an
 - Calendar week view
 - Voice input
 
-**Out of scope:** signup, OTP, captcha, email verification, payments and email/SMS notifications. The pack forbids extra login steps, and the rest earns no marks.
+**Out of scope:** OTP, captcha, email verification, payments and email/SMS notifications. The pack forbids extra login steps, and the rest earns no marks.
 
 ## 4. Clinic rules
 
@@ -258,6 +259,7 @@ Hira has none. Users stay logged in after a reset, and WhatsApp numbers stay con
 | Method and route | Who | Purpose | Priority |
 |---|---|---|---|
 | `POST /api/auth/login` | Anyone | Check password, set session cookie | [R] |
+| `POST /api/auth/signup` | Anyone | Create a patient account and log in. The role is always patient | Added |
 | `POST /api/auth/logout` | Logged in | Clear cookie | [R] |
 | `GET /api/appointments` | Patient | Own appointments only | [R] |
 | `GET /api/chat` | Patient | Own chat history | [R] |
@@ -277,7 +279,7 @@ Hira has none. Users stay logged in after a reset, and WhatsApp numbers stay con
 | `POST /api/whatsapp` | Twilio | Incoming WhatsApp messages, checked by signature | Added |
 | `GET /api/doctor/appointments` | Doctor | Own schedule (not built) | [O] |
 
-Every route except login and the Twilio webhook checks the session and role on the server. Hiding a button is not security.
+Every route except login, signup and the Twilio webhook checks the session and role on the server. Hiding a button is not security.
 
 ### `POST /api/chat` contract
 
@@ -451,6 +453,7 @@ The time is held only while a patient has the confirmation card open, for up to 
 | Route | Screen | Priority |
 |---|---|---|
 | `/login` | Email, password and clickable demo accounts | [R] |
+| `/signup` | New patient account | Added |
 | `/patient` | Chat and My appointments | [R] |
 | `/reception` | Appointment table, filters and reset | [R] |
 | `/doctor` | Read-only schedule | [O] |
@@ -500,6 +503,7 @@ RECEPTION (desktop)
 | Stolen session | Signed `httpOnly`, `secure`, `sameSite=lax` cookie with expiry | [R] |
 | Fake WhatsApp messages | Twilio's signature is checked on every webhook request | Added |
 | Claiming another patient on WhatsApp | One-time code from a logged-in account | Added |
+| Signing up as clinic staff | Clinic email addresses are refused, and the role cannot be chosen | Added |
 | Password theft | Salted `scrypt` hashes | [S] |
 | Password guessing | Limit failed attempts only, since judges may share one network | [S] |
 | Script injection | React displays chat as plain text, never as HTML | [R] |
@@ -512,6 +516,7 @@ All screens are built. [frontend/README.md](frontend/README.md) lists them.
 frontend/                        runs in the browser
   screens/
     login-screen.tsx
+    signup-screen.tsx
     patient-screen.tsx           chat beside My appointments
     reception-screen.tsx         table, filters, history, day board
   components/
@@ -544,6 +549,7 @@ backend/                         runs on the server only
   auth/
     session.ts                   login, signed cookie, role checks
     password.ts                  password hashing
+    signup.ts                    new patient accounts
   booking/
     rules.ts                     working days, hours, slots
     engine.ts                    propose, confirm, decline

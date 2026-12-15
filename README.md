@@ -9,7 +9,7 @@ Built for Infinity Hack '26, 15 December 2026.
 | | |
 |---|---|
 | **Live app** | https://inifinity-hackathon-project.vercel.app |
-| **Demo video** | _To be added_ |
+| **Demo video** | [Watch on Google Drive](https://drive.google.com/drive/folders/1K4NXXNpAqvBZsCiPP1OIthSTjX5o8V6a?usp=sharing) |
 | **Team name** | Dual Byte |
 | **Members** | Muhammad Ali, Muhammad Suleman |
 
@@ -40,6 +40,7 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 ## Features
 
 **Patients**
+- Create an account with a name, email and password, or use a demo account
 - Book, move or cancel in normal language, with follow-ups such as "11:30 is fine" or "No, leave it"
 - Progress messages that name the real doctor and date being checked
 - A confirmation card with the old and new times before every change
@@ -152,7 +153,8 @@ Twilio's free number is for testing. Real patients need an approved WhatsApp Bus
 
 - **AI quota:** Groq's free plan limits requests per minute and per day. When it runs out, the local parser handles only simple requests.
 - **Fixed clinic time:** the date can be changed in one setting, but the time always stays at 09:00.
-- **Demo accounts only:** there is no signup or password change, and the demo password is public.
+- **Public demo:** the reception password is public, so anyone can see the names of people who sign up. Do not use real details.
+- **Simple accounts:** emails are not verified, and there is no password reset. A demo reset clears bookings but keeps accounts.
 - **One open request:** a new booking request replaces the patient's unconfirmed one.
 - **Voice input:** hidden in browsers without speech recognition. The browser may send the recording to its own speech service.
 - **Urdu script:** understood in messages, but replies are in Roman Urdu. Without Groq, only common words are recognised.
