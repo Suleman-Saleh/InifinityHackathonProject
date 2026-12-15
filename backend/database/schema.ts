@@ -116,4 +116,17 @@ CREATE TABLE IF NOT EXISTS reminders (
   created_at     timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (appointment_id, start_at)
 );
+
+-- Patients waiting for a booked time to become free.
+CREATE TABLE IF NOT EXISTS waitlist (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  patient_id     text NOT NULL REFERENCES users(id),
+  doctor_id      text NOT NULL REFERENCES doctors(id),
+  start_at       timestamp NOT NULL,
+  appointment_id uuid REFERENCES appointments(id) ON DELETE SET NULL, -- the one to move, if any
+  reason         text,
+  language       text NOT NULL,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (patient_id, doctor_id, start_at)
+);
 `

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StatusBadge } from '@/frontend/components/status-badge'
-import { ApiError, apiGet, errorText } from '@/frontend/api'
+import { ApiError, apiDelete, apiGet, errorText } from '@/frontend/api'
 import { longDate, timeOf } from '@/shared/dates'
-import type { Appointment } from '@/shared/types'
+import type { Appointment, WaitEntry } from '@/shared/types'
 
 const REFRESH_MS = 5_000
 
@@ -17,6 +17,7 @@ type Props = {
 /** The patient's own appointments. Also picks up changes made in other tabs or on other devices. */
 export function MyAppointments({ patientId, version = 0 }: Props) {
   const [appointments, setAppointments] = useState<Appointment[] | null>(null)
+  const [waiting, setWaiting] = useState<WaitEntry[]>([])
   const [error, setError] = useState('')
   const latest = useRef(0)
   const loading = useRef(false)
@@ -27,12 +28,13 @@ export function MyAppointments({ patientId, version = 0 }: Props) {
     const request = ++latest.current
     loading.current = true
     try {
-      const data = await apiGet<{ patientId: string; appointments: Appointment[] }>('/api/appointments')
+      const data = await apiGet<{ patientId: string; appointments: Appointment[]; waiting: WaitEntry[] }>('/api/appointments')
       if (request !== latest.current) return // a newer request has started
       // Another account logged in from this browser: open that account's page
       // instead of showing its data under this patient's name.
       if (data.patientId !== patientId) return window.location.assign('/')
       setAppointments(data.appointments)
+      setWaiting(data.waiting)
       setError('')
     } catch (e) {
       if (request !== latest.current) return
@@ -61,6 +63,15 @@ export function MyAppointments({ patientId, version = 0 }: Props) {
       window.removeEventListener('focus', refresh)
     }
   }, [load])
+
+  async function leave(id: string) {
+    try {
+      await apiDelete(`/api/waitlist?id=${id}`)
+      await load()
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
 
   const booked = appointments?.filter((a) => a.status === 'BOOKED') ?? []
   const cancelled = appointments?.filter((a) => a.status === 'CANCELLED') ?? []
@@ -94,6 +105,21 @@ export function MyAppointments({ patientId, version = 0 }: Props) {
               {longDate(a.start)} at {timeOf(a.start)}
             </p>
           </article>
+        ))}
+        {waiting.length > 0 && <h3 className="pt-2 text-sm font-semibold text-ink">Waiting for</h3>}
+        {waiting.map((w) => (
+          <div key={w.id} className="flex items-start justify-between gap-2 rounded-lg border border-dashed border-line p-3 text-sm">
+            <div>
+              <p className="font-medium text-ink">{w.doctorName}</p>
+              <p className="text-muted">{longDate(w.start)} at {timeOf(w.start)}</p>
+            </div>
+            <button
+              type="button" onClick={() => leave(w.id)} className="shrink-0 font-semibold text-brand underline"
+              aria-label={`Leave the waiting list for ${w.doctorName}, ${longDate(w.start)} at ${timeOf(w.start)}`}
+            >
+              Leave
+            </button>
+          </div>
         ))}
       </div>
     </section>

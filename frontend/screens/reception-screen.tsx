@@ -7,7 +7,8 @@ import { ChangeHistory } from '@/frontend/components/change-history'
 import { DayBoard } from '@/frontend/components/day-board'
 import { RemindersButton } from '@/frontend/components/reminders-button'
 import { ResetButton } from '@/frontend/components/reset-button'
-import type { DoctorDay, HistoryEntry, ReceptionAppointment } from '@/frontend/reception-types'
+import { WaitingList } from '@/frontend/components/waiting-list'
+import type { DoctorDay, HistoryEntry, ReceptionAppointment, WaitingPatient } from '@/frontend/reception-types'
 import { apiGet, errorText } from '@/frontend/api'
 import { longDate } from '@/shared/dates'
 
@@ -21,7 +22,7 @@ type Props = {
   doctors: { id: string; name: string }[]
   whatsApp: boolean
 }
-type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; board: DoctorDay[] }
+type Data = { appointments: ReceptionAppointment[]; history: HistoryEntry[]; board: DoctorDay[]; waiting: WaitingPatient[] }
 
 export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) {
   const [doctor, setDoctor] = useState('')
@@ -37,13 +38,14 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
     if (doctor) filters.set('doctor', doctor)
     if (date) filters.set('date', date)
     try {
-      const [a, h, b] = await Promise.all([
+      const [a, h, b, w] = await Promise.all([
         apiGet<{ appointments: ReceptionAppointment[] }>(`/api/reception/appointments?${filters}`),
         apiGet<{ history: HistoryEntry[] }>('/api/reception/history'),
         apiGet<{ board: DoctorDay[] }>(`/api/reception/day?date=${boardDate}`),
+        apiGet<{ waiting: WaitingPatient[] }>('/api/reception/waitlist'),
       ])
       if (request !== latest.current) return // a newer request has started
-      setData({ appointments: a.appointments, history: h.history, board: b.board })
+      setData({ appointments: a.appointments, history: h.history, board: b.board, waiting: w.waiting })
       setError('')
     } catch (e) {
       if (request === latest.current) setError(errorText(e))
@@ -111,10 +113,16 @@ export function ReceptionScreen({ name, clinicDate, doctors, whatsApp }: Props) 
         </section>
 
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <section className={`${CARD} p-4`} aria-labelledby="change-history">
-            <h2 id="change-history" className="mb-2 text-base font-bold">Change history</h2>
-            {data && <ChangeHistory history={data.history} />}
-          </section>
+          <div className="space-y-6">
+            <section className={`${CARD} p-4`} aria-labelledby="change-history">
+              <h2 id="change-history" className="mb-2 text-base font-bold">Change history</h2>
+              {data && <ChangeHistory history={data.history} />}
+            </section>
+            <section className={`${CARD} p-4`} aria-labelledby="waiting-list">
+              <h2 id="waiting-list" className="mb-2 text-base font-bold">Waiting list</h2>
+              {data && <WaitingList waiting={data.waiting} />}
+            </section>
+          </div>
           <section className={`${CARD} p-4`} aria-labelledby="day-board">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>

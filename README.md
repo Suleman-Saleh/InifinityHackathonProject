@@ -42,6 +42,7 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 - Progress messages that name the real doctor and date being checked
 - A confirmation card with the old and new times before every change
 - Buttons for free times when a slot is taken, the clinic is closed or the doctor is off
+- A waiting list: if a booked time becomes free, everyone waiting for it is told in the chat, and the first to confirm gets it
 - Replies in Roman Urdu to Roman Urdu messages
 - A My appointments panel that updates after each change, including changes made in another tab or on another device
 
@@ -49,6 +50,7 @@ Also try *parson busy hoon, Friday kar do* as Bilal after a reset, or *Dentist o
 - All appointments, with doctor and date filters
 - Change history, such as "Rescheduled from Thu 17 Dec 11:00 to Fri 18 Dec 11:00 by patient"
 - A day view of free and booked slots
+- The waiting list
 - Automatic refresh every 5 seconds, and a reset button for the demo data
 
 **Safety**
@@ -146,6 +148,7 @@ Twilio's free number is for testing. Real patients need an approved WhatsApp Bus
 - **One open request:** a new booking request replaces the patient's unconfirmed one.
 - **Reception is view-only:** staff can filter and reset, but cannot edit an appointment.
 - **Login protection:** failed login attempts are counted per server, so this is a basic limit.
+- **Waiting list:** a patient waits for one exact time, not for any time that day. The free time is not held for anyone.
 - **WhatsApp is optional:** it is hidden until a Twilio account is set up.
 - **Reminders are sent by reception:** a button sends them for today and tomorrow. There is no automatic schedule, because the demo date is fixed.
 

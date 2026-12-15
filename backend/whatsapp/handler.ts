@@ -5,6 +5,7 @@ import { repliesFor } from '@/backend/chat/replies'
 import { loadMessages, loadPending } from '@/backend/chat/store'
 import { getDb } from '@/backend/database/db'
 import type { ChatAction, ChatOption } from '@/shared/chat'
+import { withNumbers } from './notify'
 import { findPatient, linkPhone, readLinkCode } from './links'
 import { appUrl, sendWhatsApp } from './twilio'
 
@@ -64,9 +65,8 @@ async function answer(phone: string, text: string): Promise<string> {
     parts.push(event.message.content)
     options = event.message.options ?? []
   }
-  if (options.length > 0) {
-    parts.push(`Reply with a number:\n${options.map((o, i) => `${i + 1}. ${o.label}`).join('\n')}`)
-  } else if (await loadPending(userId)) {
+  if (options.length > 0) return withNumbers(parts.join('\n\n'), options)
+  if (await loadPending(userId)) {
     parts.push('Reply *YES* to confirm or *NO* to leave it.')
   }
   return parts.join('\n\n')

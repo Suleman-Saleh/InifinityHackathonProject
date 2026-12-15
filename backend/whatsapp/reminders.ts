@@ -1,4 +1,5 @@
 import { clinicNow, clinicToday } from '@/backend/booking/clinic-date'
+import { closeOpenProposal } from '@/backend/booking/engine'
 import { when } from '@/backend/chat/replies'
 import { loadRequest, saveMessage, saveRequest } from '@/backend/chat/store'
 import { getDb } from '@/backend/database/db'
@@ -47,6 +48,8 @@ export async function sendReminders(): Promise<ReminderResult> {
       result.failed++
       continue
     }
+    // Closes any older card, so a "yes" to the reminder cannot confirm it.
+    await closeOpenProposal(due.userId)
     await saveMessage(due.userId, 'assistant', text)
     // So "what is free on Friday?" moves this appointment instead of booking a
     // second one. A request the patient has already started is kept.

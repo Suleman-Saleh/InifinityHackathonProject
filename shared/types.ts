@@ -42,5 +42,8 @@ export type Result<T> =
   | { ok: true; data: T }
   | { ok: false; problem: Problem; alternatives: Slot[] }
 
+/** A booked time that a patient is waiting for. */
+export type WaitEntry = { id: string; doctorId: DoctorId; doctorName: string; start: string }
+
 /** What happened when reception sent WhatsApp reminders. */
 export type ReminderResult = { sent: number; failed: number; notConnected: number }
